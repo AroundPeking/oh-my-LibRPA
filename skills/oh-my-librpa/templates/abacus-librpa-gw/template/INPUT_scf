@@ -13,7 +13,7 @@ out_mat_r             1
 
 calculation	scf
 ntype			2	
-nbands			67
+nbands			79
 #Parameters (Accuracy)
 ecutwfc			100
 
