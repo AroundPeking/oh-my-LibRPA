@@ -550,12 +550,10 @@ if [[ -z "$nfreq" ]]; then
   note_warn "nfreq not found in librpa.in"
 elif [[ "$tfgrids_type" == "minimax" ]] && [[ "$nfreq" =~ ^[0-9]+$ ]] && (( nfreq < 6 )); then
   note_fail "tfgrids_type=minimax requires nfreq>=6 in LibRPA; nfreq=$nfreq is only acceptable with an explicit non-minimax grid such as evenspaced_tf"
-elif [[ "$needs_periodic_gw_route" -eq 1 && "$nfreq" == "24" ]]; then
-  note_pass "nfreq=24 current periodic GW starting point"
-elif [[ "$needs_periodic_gw_route" -eq 0 && "$nfreq" == "16" ]]; then
-  note_pass "nfreq=16 smoke default"
+elif [[ "$nfreq" == "16" ]]; then
+  note_pass "nfreq=16 OML default"
 else
-  note_warn "nfreq=$nfreq (current periodic GW starts at 24; other route defaults remain route-specific)"
+  note_warn "nfreq=$nfreq (OML default is 16; keep another value only when the user asked for it)"
 fi
 
 if grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librpa"; then
@@ -716,6 +714,96 @@ if [[ "$resolved_mode" == "rpa" ]]; then
   fi
   if grep -qiE '^[[:space:]]*output_gw_sigc_mat_rf[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librpa"; then
     note_warn "RPA route still contains GW-only setting output_gw_sigc_mat_rf = t"
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# Band-path energy frame.
+#
+# Every band_* file carries absolute energies in the frame of the SCF that wrote
+# it.  That frame contains the G=0 electrostatic reference, which moves when the
+# cell changes (measured: MoS2 monolayer, Lz 20 -> 80 A shifts every band, and
+# the Fermi level, by 3.76 eV while the gap moves by 0.03 meV).  LibRPA solves
+# the quasiparticle equation on pade.get(e_trial - e_fermi), so a band path taken
+# from one frame while efermi comes from another silently biases the band-path
+# gap; measured -350 meV at Lz = 80 A with everything else identical.  The k-grid
+# route is immune because its eigenvalues and efermi come from the same SCF.
+#
+# So a band path may only be reused by cases in the same frame.  Compare the
+# band-path eigenvalues against this case's own band_out and fail on any rigid
+# offset larger than the tolerance.
+# ---------------------------------------------------------------------------
+band_frame_tol_mev="0.5"
+
+if [[ "$resolved_mode" == "gw" ]]; then
+  input_dir_rel="$(trim "$(get_value "$librpa" "input_dir" || true)")"
+  if [[ -n "$input_dir_rel" ]]; then
+    case "$input_dir_rel" in
+      /*) bp_dir="$input_dir_rel" ;;
+      *)  bp_dir="$case_dir/$input_dir_rel" ;;
+    esac
+    bp_dir="${bp_dir%/}"
+
+    eig1="$bp_dir/band_KS_eigenvalue_k_00001.txt"
+    bpo="$bp_dir/band_out"
+
+    if [[ -L "$eig1" ]]; then
+      note_warn "$(basename "$bp_dir")/band_KS_eigenvalue_k_00001.txt is a symlink to $(readlink "$eig1"); confirm every case sharing it sits in the same SCF energy frame"
+    fi
+
+    if [[ -f "$eig1" && -f "$bpo" ]]; then
+      # band_KS_eigenvalue_k_*.txt: ik iband weight E_Ha E_eV
+      # band_out: 5 header lines, then per (ik,ispin) an "ik ispin" line and
+      # nband lines "iband weight E_Ha E_eV".
+      frame_report="$(awk '
+        FNR == NR {
+          if ($1 + 0 == 1) {
+            ib = $2 + 0
+            if (ib >= 1 && ib <= 400) { bp[ib] = $4 + 0 }
+          }
+          next
+        }
+        {
+          if (FNR == 1) { nk = $1 + 0; next }
+          if (FNR == 2) { nsp = $1 + 0; next }
+          if (FNR == 3) { nb = $1 + 0; next }
+          if (FNR == 4) { nbas = $1 + 0; next }
+          if (FNR == 5) { ef = $1 + 0; next }
+          if (FNR == 6) { next }
+          ib = $1 + 0
+          if (ib >= 1 && ib <= nb) { scf[ib] = $3 + 0 }
+        }
+        END {
+          # Near-gap window only: deep states can genuinely couple to the
+          # vacuum and would otherwise look like a frame mismatch.
+          nlo = 11; nhi = 20
+          cnt = 0; sum = 0; mn = 1e30; mx = -1e30
+          for (b = nlo; b <= nhi; b++) {
+            if (!(b in bp) || !(b in scf)) continue
+            dv = scf[b] - bp[b]
+            sum += dv; cnt++
+            if (dv < mn) mn = dv
+            if (dv > mx) mx = dv
+          }
+          if (cnt == 0) { print "NA 0 0 0"; exit }
+          printf "OK %.12f %.12f %.12f\n", sum / cnt, mn, mx
+        }
+      ' "$eig1" "$bpo" 2>/dev/null || echo "NA 0 0 0")"
+
+      frame_status="$(printf '%s' "$frame_report" | awk '{print $1}')"
+      if [[ "$frame_status" == "OK" ]]; then
+        frame_mev="$(printf '%s' "$frame_report" | awk '{printf "%.3f", $2 * 27.211386245988 * 1000}')"
+        frame_spread="$(printf '%s' "$frame_report" | awk '{printf "%.3f", ($4 - $3) * 27.211386245988 * 1000}')"
+        if awk -v a="$frame_mev" -v t="$band_frame_tol_mev" \
+             'BEGIN { if (a < 0) a = -a; exit !(a > t) }'; then
+          note_fail "band path is in a different energy frame: band_KS_eigenvalue differs from this case's own band_out by ${frame_mev} meV on bands 11-20 (spread ${frame_spread} meV). LibRPA takes efermi from this SCF but the band-path eigenvalues from the reused file, so pade.get(e_trial - e_fermi) is shifted and the band-path gap is biased. Regenerate the band path from this case's NSCF, or shift band_KS_eigenvalue_k_*.txt columns 4-5 and band_vxc_k_*.txt column 3 by ${frame_mev} meV."
+        else
+          note_pass "band path and this case's band_out share one energy frame (offset ${frame_mev} meV, spread ${frame_spread} meV)"
+        fi
+      else
+        note_warn "could not compare the band path against band_out; check the frame by hand if the band path came from another cell"
+      fi
+    fi
   fi
 fi
 

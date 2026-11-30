@@ -331,12 +331,10 @@ if [[ -z "$nfreq" ]]; then
   note_warn "nfreq not found in librpa.in"
 elif [[ "$tfgrids_type" == "minimax" ]] && [[ "$nfreq" =~ ^[0-9]+$ ]] && (( nfreq < 6 )); then
   note_fail "tfgrids_type=minimax requires nfreq>=6 in LibRPA; nfreq=$nfreq requires an explicit non-minimax debug grid"
-elif [[ "$needs_periodic_gw_route" -eq 1 && "$nfreq" == "24" ]]; then
-  note_pass "nfreq=24 current periodic GW starting point"
-elif [[ "$needs_periodic_gw_route" -eq 0 && "$nfreq" == "16" ]]; then
-  note_pass "nfreq=16 smoke default"
+elif [[ "$nfreq" == "16" ]]; then
+  note_pass "nfreq=16 OML default"
 else
-  note_warn "nfreq=$nfreq (current periodic GW starts at 24; other route defaults remain route-specific)"
+  note_warn "nfreq=$nfreq (OML default is 16; keep another value only when the user asked for it)"
 fi
 
 if grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librpa"; then
