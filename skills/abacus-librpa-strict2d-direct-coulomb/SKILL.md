@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-strict2d-direct-coulomb
-description: Use when a strict-2D ABACUS+LibRPA full-Ewald auxiliary Coulomb matrix is strongly indefinite, cutoff-sensitive, or gives abnormal EXX/GW bands, and the opt-in direct_mixed_fourier positive-Gram output must be prepared, converged, validated, or compared with the established Ewald route. Covers input switches, convergence order, reader-v1 and PSD gates, WS2 starting values, and the boundary that cut Coulomb is diagnostic-only.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use with abacus-librpa-strict2d-ewald-headwing when a strict-2D ABACUS+LibRPA full-Ewald auxiliary Coulomb matrix is strongly indefinite, cutoff-sensitive, or gives abnormal EXX/GW bands, and the opt-in direct_mixed_fourier positive-Gram output must be prepared, converged, validated, or compared with the established Ewald route.
 ---
 
 # ABACUS + LibRPA strict-2D direct Coulomb

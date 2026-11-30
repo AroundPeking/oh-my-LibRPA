@@ -1,6 +1,6 @@
 ---
 name: abacus-scf-convergence
-description: Use when diagnosing or stabilizing ABACUS SCF convergence failures, oscillating drho, scf_nmax exits, magnetic/noncollinear/DFT+U/metaGGA convergence problems, or ABACUS producer runs whose SCF quality and occupations must be verified before LibRPA RPA/GW use.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when diagnosing or stabilizing ABACUS SCF convergence failures, oscillating drho, scf_nmax exits, magnetic/noncollinear/DFT+U/metaGGA convergence problems, or ABACUS producer runs whose SCF quality and occupations must be verified before LibRPA RPA/GW use.
 ---
 
 # ABACUS SCF Convergence

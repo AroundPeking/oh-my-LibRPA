@@ -1,6 +1,6 @@
 ---
 name: oh-my-librpa-fhi-aims-g0w0-band
-description: Use when users ask for periodic-solid FHI-aims + LibRPA single-shot G0W0 workflows, including requests that use the deprecated g0w0_band name.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when users ask for periodic-solid FHI-aims + LibRPA single-shot G0W0 workflows, including requests that use the deprecated g0w0_band name.
 ---
 
 # oh-my-librpa-fhi-aims-g0w0-band
@@ -10,7 +10,7 @@ description: Use when users ask for periodic-solid FHI-aims + LibRPA single-shot
 > k-mesh and spin/symmetry contract that this file assumes. If you arrived
 > here without loading it, go back and load it before acting.
 
-Treat this as the periodic-solid `FHI-aims + LibRPA` single-shot GW lane. The route name preserves the older user-facing term, but LibRPA 0.7.0 input uses `task = g0w0`.
+Treat this as the periodic-solid `FHI-aims + LibRPA` single-shot GW lane. The route name preserves the older user-facing term, but current LibRPA input uses `task = g0w0`.
 
 If the request is about QSGW-family tasks such as `qsgw_band`, `qsgw_band0`, `qsgw`, or `qsgwa`, stop and hand the task to `skills/oh-my-librpa-fhi-aims-qsgw/`.
 

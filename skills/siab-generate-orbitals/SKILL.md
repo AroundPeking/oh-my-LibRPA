@@ -1,6 +1,6 @@
 ---
 name: siab-generate-orbitals
-description: Use when generating or regenerating ABACUS numerical atomic orbitals (.orb) with the SIAB workflow (ABACUS PW dimer calculations, Simulated Annealing optimization, .orb conversion), especially when changing rcut or ecut for existing pseudopotentials on the df server.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when generating or regenerating ABACUS numerical atomic orbitals (.orb) with the SIAB workflow (ABACUS PW dimer calculations, Simulated Annealing optimization, .orb conversion), especially when changing rcut or ecut for an existing pseudopotential.
 ---
 
 # SIAB Generate Orbitals

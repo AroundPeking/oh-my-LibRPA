@@ -1,6 +1,6 @@
 ---
 name: abacus-delta-st-efficient-production
-description: Use when planning, submitting, or recovering molecular, atomic, or periodic-solid ABACUS Delta-Sternheimer jobs that must finish within a scheduler wall-time limit, especially after slow tails, load imbalance, or 24-hour timeouts.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when planning, submitting, or recovering molecular, atomic, or periodic-solid ABACUS Delta-Sternheimer jobs that must finish within a scheduler wall-time limit, especially after slow tails, load imbalance, or 24-hour timeouts.
 ---
 
 # Efficient Delta-ST Production

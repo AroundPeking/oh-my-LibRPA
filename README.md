@@ -343,7 +343,8 @@ This is the shape the project is aiming for: not just “some scripts,” but a 
 - route-specific reference benchmarks with machine-evaluated non-compensating scientific gates
 - frozen positive/negative regression suites that report false-pass and false-block counts
 - approved helper-script hashes, executable fingerprints, and safe ambiguous-submission reconciliation
-- pinned compatibility profile: ABACUS `master_ghj`, LibRPA `v0.7.0`, PyATB `enable_head_wing`
+- new work builds the latest `master_ghj` of ABACUS and LibRPA (gate 1 of `oh-my-librpa`); the registered
+  compatibility profile ABACUS `master_ghj`, LibRPA `v0.7.0`, PyATB `enable_head_wing` stays for reproduction only
 - separate v2 admission profile for current ABACUS/LibRPA/PyATB revisions and four testable routes
 - explicit reader-v1 policy and `stru_out` symmetry validation without legacy sidecars
 - PyATB head/wing validation under `input_dir/pyatb_librpa_df`

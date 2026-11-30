@@ -1,0 +1,69 @@
+- id: band-task-alias-and-state-range-601
+  scene: Preparing or auditing a LibRPA `g0w0_band` band-structure run whose owner is FHI-aims
+  symptom: >-
+    The band path never produces `GW_band_spin_*`, or the run aborts at
+    `require_readable_file: Input file does not exist: ./input_fixed/band_vxc_k_00001.txt`,
+    or a run that only needs the QP energies spends three times longer in chi0
+    than an earlier run of the same basis set
+  root_cause: >-
+    Three separate traps, all of which look like a task or input error and none
+    of which is.
+    (1) `driver/tasks/g0w0_band.cpp` is a 15-line deprecation shim that forwards
+    to `task_g0w0()`; the real band path lives in `driver/tasks/g0w0.cpp`. Two
+    stale files with similar names — `driver/task_gw.cpp` and
+    `driver/task_gw_band.cpp` — are **not in `driver/CMakeLists.txt`** and
+    therefore never execute. Reading either of them gives the opposite answer
+    about whether a task writes the band tables, so a code-level conclusion
+    drawn from them is wrong even though the grep succeeds.
+    (2) `i_state_low` / `i_state_high` do not mean "all states" when negative.
+    `automatic_qp_state_range` builds `[E_F - 0.5 Ha, E_F + 0.5 Ha]` and keeps
+    only the states inside it; for a metal with a long free-electron tail this
+    drops every high empty state. The high index is exclusive, so covering
+    `n_states` bands needs `i_state_low = 0` and `i_state_high = n_states`.
+    (3) The band path needs one more producer file than the regular k grid:
+    `band_vxc_k_*.txt`. A producer configured for the LibRPA interface does
+    write it (`out_librpa_vxc` defaults on under `use_periodic_gw`), but the
+    handoff directory is assembled by hand, so the file is easy to leave out
+    while `band_kpath_info`, `band_KS_eigenvalue_k_*` and
+    `band_KS_eigenvector_k_*` are all present.
+  fix:
+    - >-
+      Resolve the task question against the compiled source, never against the
+      filename that looks right:
+      `grep -n 'tasks/g0w0' driver/CMakeLists.txt` (expect the listed sources),
+      then `grep -c 'band_kpath_info' driver/tasks/g0w0.cpp` (expect >= 1) and
+      `grep -n 'task_gw.cpp' driver/CMakeLists.txt` (empty means dead file).
+      Prefer `task = g0w0` outright: with `band_kpath_info` present in
+      `input_dir` it writes `GW_band_spin_*` itself, and `g0w0_band` only adds a
+      warning line.
+    - >-
+      Set the QP state range explicitly whenever the result leaves LibRPA. For a
+      producer that wrote `n_states` bands, use `i_state_low = 0` and
+      `i_state_high = n_states`. Read the band count from field 3 of
+      `basis_out`/`band_out` rather than copying a number from an archived case:
+      the same element at a different basis tier has a different count, and a
+      range that stops one short silently drops the highest empty band.
+    - >-
+      Hand over all four band families from the producer:
+      `band_kpath_info`, `band_KS_eigenvalue_k_*.txt`,
+      `band_KS_eigenvector_k_*.txt` and `band_vxc_k_*.txt`, one per path point.
+      Check the count against the path-point number in field 4 of
+      `band_kpath_info` and assert that no symlink in `input_dir` is dangling
+      before submitting.
+    - >-
+      Expect the full-state range to cost time, and do not mistake it for a
+      regression. Dropping the highest empty band from the chi0 window is worth
+      roughly a factor of three in chi0 alone on a 31-band light-basis Cu case,
+      because every occupied band gains one (v, c) pair with a very high c
+      energy. That saving is not available when the result is meant to be
+      compared with an all-electron code.
+  verify:
+    - >-
+      `grep -c 'band_vxc_k_' <input_dir>` equals the path-point count read from
+      field 4 of `band_kpath_info`
+    - >-
+      the run prints
+      `Loaded band k-path file ... starting band calculation`
+    - >-
+      `GW_band_spin_1.dat` exists and its band count equals
+      `i_state_high - i_state_low`

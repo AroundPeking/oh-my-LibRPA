@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-debug
-description: Diagnose ABACUS + LibRPA RPA/GW failures from logs and inputs. Use when runs fail, outputs are inconsistent, or there are parser/read errors such as stod issues.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when an ABACUS + LibRPA RPA/GW run has already failed or its outputs are inconsistent — parser or reader errors such as stod — to diagnose from logs and inputs.
 ---
 
 # ABACUS + LibRPA Debug
@@ -10,7 +10,7 @@ description: Diagnose ABACUS + LibRPA RPA/GW failures from logs and inputs. Use 
 > k-mesh and spin/symmetry contract that this file assumes. If you arrived
 > here without loading it, go back and load it before acting.
 
-Before treating an ABACUS+LibRPA failure as a physics/input issue, apply `skills/abacus-librpa-version-guard/` when execution provenance matters. Mismatched binaries can reject or misread pinned parameters, so check server source revisions against the MCP profile before redesigning inputs.
+Before treating an ABACUS+LibRPA failure as a physics/input issue, apply `skills/abacus-librpa-version-guard/` when execution provenance matters. Mismatched binaries can reject or misread pinned parameters, so check server source revisions and executable hashes against what the run recorded before redesigning inputs.
 
 For slow, stalled, or underutilized LibRPA stages, apply `$librpa-openmp-mkl-threading` before changing physics inputs or declaring an application failure.
 

@@ -1,14 +1,15 @@
 ---
 name: abacus-librpa-strict2d-ewald-headwing
-description: Use when preparing, submitting, validating, debugging, or documenting ABACUS+LibRPA GW calculations for isolated two-dimensional materials with 2D Ewald Coulomb, analytic Gamma head/wing treatment, reader-v1 data, full-grid PyATB, auxiliary-basis shrink, or symmetry/full-q comparison.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when preparing, submitting, validating, debugging, or documenting ABACUS+LibRPA GW calculations for isolated two-dimensional materials (二维材料, monolayer) with 2D Ewald Coulomb, analytic Gamma head/wing treatment, reader-v1 data, auxiliary-basis shrink, or symmetry/full-q comparison.
 ---
-
 # ABACUS+LibRPA Strict-2D Ewald And Head/Wing
 
 > **Entry point:** this is a sub-route of `oh-my-librpa`. Load
 > `oh-my-librpa` first — it fixes the version profile, PP/NAO/ABFS identity,
 > k-mesh and spin/symmetry contract that this file assumes. If you arrived
 > here without loading it, go back and load it before acting.
+
+<!-- Size limit: keep the body under 7,800 characters; DSH prunes tool results over 8,192 at compaction. -->
 
 Use this skill for the production strict-2D GW path. Use the general ABACUS+LibRPA GW, host, build, and version-guard skills as needed. Do not apply the direct complete-`Wc` rules below to a 3D bulk calculation. For RPA total energies, use the dedicated RPA skill and verify its head/wing mode separately.
 
@@ -96,9 +97,7 @@ libri_g0w0_threshold_Wc = 1e-6
 
 For the current convergence profile, also use `nfreq = 16`, fixed `n_params_anacon = 12`, and the default option-0 quasiparticle equation solver. Omit `option_qpe_solver`, or set it explicitly to `0` only if supported by the selected build. Do not silently use option 2 (the linearized `Z` form).
 
-The five LibRI screening thresholds above are the OhMyLibRPA production defaults for `chi0` and real-space `Sigma_c` construction. Require them explicitly in every newly staged strict-2D GW input, including head/wing-off controls. Do not rely on LibRPA's zero-valued compiled defaults. They reduce negligible real-space blocks and can materially lower runtime, but they are numerical approximations rather than physical parts of the 2D head/wing treatment.
-
-Changing any of these thresholds defines a new numerical series. Before extending an existing all-zero-threshold campaign, run one matched anchor with the five production thresholds and compare the first-PBE-indexed frontier, band topology, gap, high-state NaNs, and strict-2D route diagnostics against the accepted zero-threshold anchor. Do not mix threshold-enabled and all-zero points in one convergence curve until that gate passes. Tighten one threshold family at a time if the anchor is sensitive.
+The five LibRI thresholds above are production defaults: require them explicitly in every newly staged input. Changing any of them defines a new numerical series with its own anchor gate: `references/libri-thresholds-and-series.md`.
 
 ## Validate In Order
 

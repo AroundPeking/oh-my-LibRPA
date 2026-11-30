@@ -1,6 +1,6 @@
 ---
 name: oh-my-librpa-fhi-aims-qsgw
-description: Stack-layer workflow for FHI-aims -> LibRPA QSGW/G0W0 cases. Use when users ask to mirror existing FHI-aims + LibRPA cases, prepare staged k-point or basis campaigns, run aims before LibRPA, submit case-local Slurm scripts, or debug QSGW band workflows such as qsgw_band and qsgw_band0. Keep this layer separate from ABACUS INPUT/KPT/STRU workflows.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use for FHI-aims + LibRPA QSGW/G0W0 cases — to mirror existing aims+LibRPA cases, prepare staged k-point or basis campaigns, run aims before LibRPA, submit case-local Slurm scripts, or debug QSGW band workflows such as qsgw_band and qsgw_band0.
 ---
 
 # oh-my-librpa-fhi-aims-qsgw

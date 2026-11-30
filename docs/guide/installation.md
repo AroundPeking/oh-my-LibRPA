@@ -94,7 +94,10 @@ would enter the unimplemented conventional chi0 builder, and the debug-only
 
 ## Pinned Compatibility Profiles
 
-OML now defaults to the current admission profile
+New calculations target the latest `master_ghj` of ABACUS and LibRPA, as gate 1
+of the `oh-my-librpa` skill requires. The profiles in this section are the
+registered, audited revisions that the MCP's controlled-execution lane and
+reproductions use. The current admission profile is
 `profiles/abacus-librpa-pyatb-2026-09-v6.json`, profile ID
 `abacus-librpa-2026-09-06-v6`:
 
@@ -299,7 +302,7 @@ bash scripts/self_test.sh --workspace "$PWD"
 
 Then test from a new Codex task:
 
-- `Inspect the pinned OML profile.`
+- `Inspect the registered OML profiles.`
 - `Ingest this calculation directory and report mixed ownership or missing inputs.`
 - `Validate this periodic GW case at the pre-LibRPA gate.`
 - `Inspect this PyATB head/wing directory as reader-v1.`

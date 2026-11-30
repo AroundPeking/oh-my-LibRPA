@@ -1,6 +1,6 @@
 ---
 name: abacus-delta-st-solid-convergence
-description: Use when preparing, submitting, auditing, comparing, or documenting periodic insulating-solid ABACUS Delta-Sternheimer plus LibRPA calculations, including actual-grid Ecut, GreenX frequency, auxiliary PCA, full-Coulomb metric, k/q mesh, analytic head/wing, FD8 atomic references, SOS comparators, cohesive energies, and conservative first-point screening of new materials.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when preparing, submitting, auditing, comparing, or documenting periodic insulating-solid ABACUS Delta-Sternheimer plus LibRPA calculations, including actual-grid Ecut, GreenX frequency, auxiliary PCA, full-Coulomb metric, k/q mesh, analytic head/wing, FD8 atomic references, SOS comparators, cohesive energies, and conservative first-point screening of new materials.
 ---
 
 # ABACUS Solid Delta-ST Convergence

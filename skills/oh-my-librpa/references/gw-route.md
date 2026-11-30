@@ -154,7 +154,7 @@ Required checks and stages:
 - treat the periodic GW helper quartet as inseparable: `perform.sh`, `get_diel.py`, `output_librpa.py`, and `preprocess_abacus_for_librpa_band.py`
 - when cloning a prior GW case into a fresh run directory, copy the full helper quartet together or re-materialize it from the template; never copy only a subset
 - only enable `output_gw_sigc_mat_rf = t` when the user explicitly asks to open NSCF band continuation; for a materialized case, pass `--enable-nscf-band-continuation true`
-- after SCF, run pinned PyATB `enable_head_wing` to generate `pyatb_librpa_df`; for LibRPA `v0.7.0`, both `KS_eigenvector_*.dat` and `velocity_matrix` are reader-v1 binary files
+- after SCF, run PyATB `enable_head_wing` to generate `pyatb_librpa_df`; under the LibRPA reader-v1 contract, both `KS_eigenvector_*.dat` and `velocity_matrix` are reader-v1 binary files
 - then run NSCF
 - then run `preprocess_abacus_for_librpa_band.py`
 - then run `LibRPA`
@@ -177,7 +177,7 @@ Required settings:
 - `INPUT_scf`: keep `rpa 1` and set `symmetry 1`
 - `INPUT_nscf`: keep `symmetry -1`
 - if the case keeps a standalone band `INPUT`, keep that file on `symmetry -1` as well
-- `librpa.in`: set `use_symmetry_exx = t` and `use_symmetry_gw = t`; reject old OML symmetry spellings because LibRPA 0.7.0 does not parse them as aliases
+- `librpa.in`: set `use_symmetry_exx = t` and `use_symmetry_gw = t`; reject old OML symmetry spellings because current LibRPA does not parse them as aliases
 - leave `input_symmetry_convention = auto` unless a case needs an explicit convention for old inputs
 - require `stru_out` from the same symmetry-enabled SCF; current LibRPA rebuilds rotations from the symmetry metadata in that file
 - do not require or copy legacy `irreducible_sector.txt`, `symrot_R.txt`, `symrot_k.txt`, or `symrot_abf_k.txt`
@@ -273,6 +273,48 @@ Use these generic checks.
 - `band_kpath_info` exists
 - at least one `band_KS_*` file exists
 - at least one `band_vxc*` file exists
+- the band path is in the same energy frame as the SCF that supplied `efermi`
+  for this case (see below)
+
+### Band-path energy frame
+
+`band_KS_eigenvalue_k_*.txt`, `band_vxc_k_*.txt` and `band_out` all carry
+**absolute** energies in the frame of the SCF that wrote them. That frame
+contains the G=0 electrostatic reference, so it moves when the cell changes.
+Measured on monolayer MoS2 with GTH-SS + SIAD-DZP77: going from Lz = 20 A to
+Lz = 80 A shifts every band, and the Fermi level, by **3.76 eV**, while the gap
+moves by **0.03 meV**. Both facts are correct; they describe different things.
+
+LibRPA solves the quasiparticle equation on `pade.get(e_trial - e_fermi)`, where
+`e_trial` derives from the band-path `eks` and `efermi` comes from `band_out` of
+the case under study. Reusing one case's band path in another case therefore
+shifts the Pade argument by the frame difference. With `nfreq 16` and
+`n_params_anacon 12` that is not harmless: measured band-path gap error was
+**+14.8 meV at a 1002 meV frame offset, rising to -350.7 meV at 2756 meV**. The
+same cases' k-grid route stayed within 0.03 meV, because there the eigenvalues
+and `efermi` come from the same SCF.
+
+Rules:
+
+- **Never share band-path files across cells** (different vacuum height,
+  different in-plane lattice, different box). Identical k path is not enough.
+- Cases that differ only in the k mesh share a cell, so they may share a band
+  path; measured agreement between the band-path and k-grid gaps there is
+  0.1 meV.
+- To reuse one anyway, shift `band_KS_eigenvalue_k_*.txt` columns 4 (Ha) and 5
+  (eV), and `band_vxc_k_*.txt` column 3 (Ha), by
+  `efermi(this case) - efermi(source case)`. Both must move: the solver uses
+  `eks - vxc + vexx + ReSigc`, so shifting only `eks` would create the same
+  bias from the other side. Leave `band_KS_eigenvector_k_*.txt` and
+  `band_kpath_info` alone; wavefunctions and k coordinates have no energy
+  origin.
+- Verify before submitting: compare `band_KS_eigenvalue_k_00001.txt` against
+  this case's own `band_out` on bands 11-20. The offset must stay under 0.5 meV.
+  `scripts/check_consistency.sh` runs exactly this comparison and fails on a
+  larger offset.
+- The k-grid output (`Printing quasi-particle energy` in `LibRPA.out`) is not
+  affected by any of this. When a band-path gap and a k-grid gap disagree, the
+  k-grid value is the trustworthy one.
 
 ### LibRPA success
 

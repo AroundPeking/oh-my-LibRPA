@@ -72,7 +72,9 @@ for path in \
   fi
 done
 
-if grep -q 'references/delta-st-route.md' "$installed_root/SKILL.md" \
+# The entry names the reference either with its directory or, in its compact reference
+# list, as a bare file name; both point at the same document.
+if grep -qE 'references/delta-st-route\.md|`delta-st-route\.md`' "$installed_root/SKILL.md" \
   && grep -q 'effective_workers=1' "$installed_root/references/delta-st-route.md" \
   && grep -q 'must not be pinned to.*nfreq' "$installed_root/references/delta-st-route.md"; then
   pass 'Delta-ST route enforces memory warnings and independent global-equation MPI sizing'

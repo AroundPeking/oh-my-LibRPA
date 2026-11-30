@@ -1,6 +1,6 @@
 ---
 name: oh-my-librpa-abacus-librpa
-description: Use when ABACUS inputs, reader-v1 handoffs, producer outputs, or ABACUS-to-LibRPA failures are involved, especially with INPUT, KPT, STRU, GW, RPA, or Debug cases.
+description: Sub-route of `oh-my-librpa` (load that entry first). ABACUS-side router. Use when ABACUS inputs, reader-v1 handoffs, producer outputs, or ABACUS-to-LibRPA failures are involved, especially with INPUT, KPT, STRU, GW, RPA, or Debug cases.
 ---
 
 # oh-my-librpa-abacus-librpa
@@ -23,7 +23,7 @@ route ABACUS inputs here first, then pick a leaf (`abacus-librpa-gw`,
 ## Core Behavior
 
 - Confirm the case is ABACUS-based before proceeding.
-- Apply `skills/abacus-librpa-version-guard/` before any compute, audit, debug, restart, or result interpretation. Physics runs are server-side by default and must match the pinned ABACUS `master_ghj`, LibRPA `v0.7.0`, and when used PyATB `enable_head_wing` profile unless a reproduction exception is recorded.
+- Apply `skills/abacus-librpa-version-guard/` before any compute, audit, debug, restart, or result interpretation. Physics runs are server-side by default and must use the latest `master_ghj` of both ABACUS and LibRPA (and, when used, the PyATB `enable_head_wing` branch) unless a reproduction exception is recorded.
 - Apply `$librpa-openmp-mkl-threading` before preparing, submitting, restarting, or diagnosing the LibRPA stage. This is mandatory even when the upstream producer is ABACUS.
 - Classify the task as:
   - `GW`
@@ -72,7 +72,7 @@ If ABACUS canonical markers are absent and the case instead has stronger FHI-aim
 
 - Create a fresh run directory before real execution.
 - Audit copied bundles instead of blindly reusing stale outputs.
-- Check server executable provenance and source SHAs against the MCP profile before submission; do not rely on unverified binaries.
+- Check server executable provenance and source SHAs against the recorded `master_ghj` commits before submission; do not rely on unverified binaries.
 - Run static checks before submission.
 - When editing ABACUS source, INPUT metadata, reader-v1 producer output, or the ABACUS/LibRPA handoff, **REQUIRED SUB-SKILL:** use `abacus-development-conventions`. Split implementation fragments must use responsibility-based names; do not use opaque sequence names such as `impl_00` or `impl_01`.
 - Treat an INPUT rename as one contract across the public keyword, `Input_Item`, the backing `Input_para`/runtime member, defaults, serialized keys, generated documentation, tests, and every runtime read. Keep each identifier in that contract within 15 characters, and do not leave a long internal member after shortening the public spelling.

@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-rpa
-description: ABACUS + LibRPA RPA workflow guidance with conservative defaults and static checks. Use when preparing or troubleshooting RPA calculations.
+description: Sub-route of `oh-my-librpa` (load that entry first). Use when preparing or troubleshooting an ABACUS + LibRPA RPA total-energy calculation — conservative defaults and static checks. GW bands are abacus-librpa-gw.
 ---
 
 # ABACUS + LibRPA RPA
@@ -10,7 +10,7 @@ description: ABACUS + LibRPA RPA workflow guidance with conservative defaults an
 > k-mesh and spin/symmetry contract that this file assumes. If you arrived
 > here without loading it, go back and load it before acting.
 
-Before any RPA compute, restart, audit, debug, or result interpretation, apply `skills/abacus-librpa-version-guard/`. Real physics compute must run on a server by default, using the pinned ABACUS `master_ghj` and LibRPA `v0.7.0` profile unless this is a recorded reproduction.
+Before any RPA compute, restart, audit, debug, or result interpretation, apply `skills/abacus-librpa-version-guard/`. Real physics compute must run on a server by default, on the latest `master_ghj` of both ABACUS and LibRPA unless this is a recorded reproduction.
 
 Apply `$librpa-openmp-mkl-threading` before preparing, submitting, restarting, or performance-diagnosing the LibRPA RPA stage.
 
@@ -45,8 +45,10 @@ For production replay of the same definition, use reviewed profile
 N=8/10/12/16 criterion. It makes no asymptotic exponent claim and is not
 strict-2D GW acceptance. Evaluate the benchmark through OML MCP before use.
 
-For the current ABACUS and LibRPA `master_ghj` stack, select
-`abacus-librpa-2026-09-29-strict2d-sos-rpa-v3`. It requires
+For the strict-2D SOS-RPA route on the `master_ghj` stack, the recorded
+protocol is `abacus-librpa-2026-09-29-strict2d-sos-rpa-v3`; it pins the
+revisions listed in `abacus-librpa-version-guard`, while new work itself runs
+on the latest `master_ghj` (Gate 1 of `oh-my-librpa`). It requires
 `librpa_2d_coulomb_head.txt` in the ABACUS `OUT.librpa` producer directory,
 with `replace_w_head=t`, `use_2d_dielectric=t`, `use_pyatb=f`, and
 `rpa_headwing_mode=qavg`. This is a source-matched `TESTABLE` protocol, not a
