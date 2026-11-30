@@ -14,7 +14,8 @@
     - Set `rpa_ccp_rmesh_times = 6`
     - Set `exx_ccp_rmesh_times` equal to `rpa_ccp_rmesh_times`
     - Set `exx_cs_inv_thr = 1e-5`
-    - Set `replace_w_head = f`
+    - Set `option_dielect_func = 53` (full-BZ analytic head/wing; required for atoms, molecules and supercells, user decision 2026-11-30)
+    - Set `replace_w_head = t`
     - Set `prefix_coul_full = v1_coulomb_full_iq_`
     - Set `prefix_coul_cut = v1_coulomb_cut_iq_`
     - Set `prefix_eigvecs_scf = KS_eigenvector`

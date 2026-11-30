@@ -385,7 +385,8 @@ else
   fail 'materialized INPUT_scf does not match the molecular short-route output set'
 fi
 
-if grep -q '^replace_w_head = f$' "$case_gw/librpa.in" \
+if grep -q '^replace_w_head = t$' "$case_gw/librpa.in" \
+  && grep -q '^option_dielect_func = 53$' "$case_gw/librpa.in" \
   && grep -q '^prefix_coul_full = v1_coulomb_full_iq_$' "$case_gw/librpa.in" \
   && grep -q '^prefix_coul_cut = v1_coulomb_cut_iq_$' "$case_gw/librpa.in" \
   && grep -q '^prefix_lri_coeff = v1_Cs_data_$' "$case_gw/librpa.in" \

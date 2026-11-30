@@ -138,7 +138,8 @@ def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
                 "FAIL",
                 "option_dielect_func = 4 selects the analytic head only, and it is not a "
                 "3D route value",
-                "use option_dielect_func = 3 for the 3D route; the strict-2D route also uses 3, "
+                "use option_dielect_func = 3 for the 3D route (53 for atoms, molecules and "
+                "supercells, the full-BZ analytic head/wing); the strict-2D route also uses 3, "
                 "with use_2d_dielectric = t",
             )
         if fullcoul is True:
@@ -151,9 +152,11 @@ def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
         return None
     if dimension == "2d":
         # option_dielect_func = 3 is analytic head AND wing; = 4 is analytic head
-        # ONLY. The G0W0 driver passes need_wing = (option_dielect_func == 3)
-        # into initialize_ds_headwing (src/api/compute_g0w0.cpp); with 4 the wing
-        # is silently skipped while every other switch still looks correct.
+        # ONLY; = 53 is the same head AND wing plus the full-BZ direct head/wing
+        # inputs (driver/read_data.cpp), which atoms, molecules and supercells
+        # need. The G0W0 driver passes need_wing = (option == 3 || option == 53)
+        # (driver/tasks/g0w0.cpp); with 4 the wing is silently skipped while
+        # every other switch still looks correct.
         # Writing 4 here downgrades the run to a head-only correction while the
         # gate reports the strict-2D contract satisfied.
         #
@@ -162,10 +165,11 @@ def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
         # src/core/epsilon.cpp) and never by the g0w0 path, so it cannot affect
         # a GW band structure.
         problems = []
-        if dielect != 3:
+        if dielect not in (3, 53):
             problems.append(
-                f"option_dielect_func={keys.get('option_dielect_func')!r} expected 3 "
-                "(=4 is head-only, not the strict-2D head+wing route)"
+                f"option_dielect_func={keys.get('option_dielect_func')!r} expected 3 or 53 "
+                "(=4 is head-only, not the strict-2D head+wing route; 53 is the full-BZ "
+                "head+wing for atoms, molecules and supercells)"
             )
         if fullcoul is not True:
             problems.append(f"use_fullcoul_wc={keys.get('use_fullcoul_wc')!r} expected t")
@@ -177,8 +181,8 @@ def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
                 "FAIL",
                 "librpa.in does not match the strict-2D dielectric contract: "
                 + "; ".join(problems),
-                "use the strict-2D input (option_dielect_func=3, use_fullcoul_wc=t, "
-                "use_2d_dielectric=t); rpa_headwing_mode only affects RPA energies",
+                "use the strict-2D input (option_dielect_func=3, or 53 for a supercell, "
+                "use_fullcoul_wc=t, use_2d_dielectric=t); rpa_headwing_mode only affects RPA energies",
             )
         return None
     return Finding(

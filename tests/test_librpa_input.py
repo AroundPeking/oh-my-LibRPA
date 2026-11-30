@@ -95,6 +95,19 @@ class LibrpaInputAuditTest(unittest.TestCase):
         )
         self.assertFalse(audit_librpa_in(partial, dimension="2d").ok)
 
+    def test_strict2d_input_accepts_the_full_bz_headwing_option_53(self):
+        # 53 builds head AND wing like 3 and adds the full-BZ direct head/wing
+        # inputs; atoms, molecules and supercells need it (user decision 2026-11-30).
+        path = _write(
+            self.root,
+            "task = g0w0\noption_dielect_func = 53\nuse_fullcoul_wc = t\n"
+            "use_2d_dielectric = t\n",
+            "full_bz.in",
+        )
+        self.assertTrue(audit_librpa_in(path, dimension="2d").ok)
+        path3d = _write(self.root, "task = g0w0\noption_dielect_func = 53\n", "full_bz_3d.in")
+        self.assertTrue(audit_librpa_in(path3d, dimension="3d").ok)
+
     def test_missing_cs_threshold_only_fails_when_required(self):
         path = _write(self.root, "task = g0w0\noption_dielect_func = 3\n")
         self.assertTrue(audit_librpa_in(path, dimension="3d").ok)

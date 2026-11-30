@@ -40,7 +40,7 @@ Full list: `references/required-checks.md`. The ones that decide whether a run m
 
 ## Inputs
 
-Materialize from the route template. The preset and reader-v1 selectors are in `references/librpa-in-preset.md`; the entries most often got wrong: `task = g0w0`, `nfreq = 16`, `option_dielect_func = 3`, `replace_w_head = t` (`f` for the tested molecular short route), `use_fullcoul_exx = t` (`f` only for an explicitly requested cut-Coulomb EXX definition), `vq_threshold = 0`, `sqrt_coulomb_threshold = 0`, `output_gw_sigc_mat_rf = f` (`t` only when the user explicitly asks to open NSCF band continuation), and the LibRI thresholds.
+Materialize from the route template. The preset and reader-v1 selectors are in `references/librpa-in-preset.md`; the entries most often got wrong: `task = g0w0`, `nfreq = 16`, `option_dielect_func = 3` (53 for atoms, molecules and supercells), `replace_w_head = t`, `use_fullcoul_exx = t` (`f` only for an explicitly requested cut-Coulomb EXX definition), `vq_threshold = 0`, `sqrt_coulomb_threshold = 0`, `output_gw_sigc_mat_rf = f` (`t` only when the user explicitly asks to open NSCF band continuation), and the LibRI thresholds.
 
 ## Branches
 

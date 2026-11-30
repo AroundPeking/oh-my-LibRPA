@@ -689,10 +689,16 @@ if [[ "$resolved_mode" == "gw" && "$resolved_system_type" == "molecule" ]]; then
     note_warn "out_mat_hs2 is enabled even though the no-pyatb molecular GW route does not need it"
   fi
 
-  if has_key_value "$librpa" "replace_w_head" "f"; then
-    note_pass "molecular GW route sets replace_w_head = f"
+  if has_key_value "$librpa" "option_dielect_func" "53"; then
+    note_pass "molecular GW route sets option_dielect_func = 53 (full-BZ analytic head/wing; required for atoms, molecules and supercells)"
   else
-    note_fail "molecular GW route requires 'replace_w_head = f' in librpa.in"
+    note_fail "molecular GW route requires option_dielect_func = 53 in librpa.in (atoms, molecules and supercells do not run correctly with 3; user decision 2026-11-30)"
+  fi
+
+  if has_key_value "$librpa" "replace_w_head" "t"; then
+    note_pass "molecular GW route sets replace_w_head = t"
+  else
+    note_warn "molecular GW route: replace_w_head is not t; every recorded option_dielect_func = 53 run used replace_w_head = t"
   fi
 
   if has_symmetry_key_value "$librpa" "exx" "f" && has_symmetry_key_value "$librpa" "gw" "f"; then

@@ -35,7 +35,7 @@ Set or verify these `librpa.in` defaults unless a stronger empirical rule overri
 - for the current periodic 3D solid lane, `n_params_anacon = 6`
 - `option_qpe_solver = 0`
 - `use_soc = 0/1` according to the chosen spin/SOC branch
-- `option_dielect_func = 3`
+- `option_dielect_func = 3` for ordinary cells; `53` for atoms, molecules and supercells (full-BZ analytic head/wing; user decision 2026-11-30)
 - `replace_w_head = t`
 - `use_scalapack_gw_wc = t`
 - `use_scalapack_ecrpa = t`

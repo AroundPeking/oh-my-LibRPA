@@ -47,7 +47,7 @@ Use the following alignment for spin-sensitive GW workflows:
 - Treat `gamma_only` as route-aware rather than a universal hard rule
 - Use official ABACUS input names from the ABACUS input reference
 - Do not run `pyatb`, `NSCF`, or `preprocess_abacus_for_librpa_band.py`; the short molecular GW route is `SCF -> LibRPA`.
-- Set `replace_w_head = f`
+- Set `option_dielect_func = 53` and `replace_w_head = t` (user decision 2026-11-30: atoms, molecules and supercells do not run correctly with 3; 53 is the full-BZ analytic head/wing, every recorded 53 run used `replace_w_head = t`)
 - Set `use_symmetry_exx = f` and `use_symmetry_gw = f` in `librpa.in`; reject old OML symmetry spellings and do not require sidecar files such as `irreducible_sector.txt`, `symrot_R.txt`, `symrot_k.txt`, or `symrot_abf_k.txt`.
 - Keep `output_gw_sigc_mat_rf = f`
 - For the tested smoke path `molecule + GW + no NSCF + no pyatb + no shrink`, materialize the dedicated route with `oh-my-librpa/scripts/materialize_gw_template.sh --case-dir <case_dir> --system-type molecule --needs-nscf false --needs-pyatb false --use-shrink-abfs false`
