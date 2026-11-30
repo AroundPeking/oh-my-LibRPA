@@ -18,35 +18,35 @@
   symptom: Need a reproducible preset before system-specific tuning
   root_cause: Too many ad-hoc initial parameter sets make diagnosis and reuse harder
   fix:
-    - `nfreq = 16`
-    - `use_soc = 0/1` according to the INPUT spin/SOC state
-    - `prefix_coul_full = v1_coulomb_full_iq_`
-    - `prefix_coul_cut = v1_coulomb_cut_iq_` for GW
-    - `prefix_eigvecs_scf = KS_eigenvector`
-    - `prefix_lri_coeff = v1_Cs_data_`
-    - `prefix_lri_coeff_shrink = v1_Cs_shrinked_data_` when `use_shrink_abfs = t`
-    - `prefix_shrink_sinvS = v1_shrink_sinvS_` when `use_shrink_abfs = t`
-    - `fn_basis_wfc = basis_wfc_out`, `fn_basis_aux = basis_aux_out`, and `fn_basis_aux_shrink = basis_aux_shrink_out` when `use_shrink_abfs = t`
-    - `fn_eigocc_scf = band_out`
-    - `fn_vxc_scf = vxc_out` for GW
-    - `version_coul_reader = 1`
-    - `version_lri_reader = 1`
-    - `use_scalapack_gw_wc = t`
-    - `use_cholesky_gw_wc = t`
-    - `use_elpa_sqrt_coulomb = t`
-    - `use_scalapack_ecrpa = t`
-    - `parallel_routing = libri`
-    - `vq_threshold = 0`
-    - `sqrt_coulomb_threshold = 0`
-    - `use_fullcoul_exx = t`
+    - "`nfreq = 16`"
+    - "`use_soc = 0/1` according to the INPUT spin/SOC state"
+    - "`prefix_coul_full = v1_coulomb_full_iq_`"
+    - "`prefix_coul_cut = v1_coulomb_cut_iq_` for GW"
+    - "`prefix_eigvecs_scf = KS_eigenvector`"
+    - "`prefix_lri_coeff = v1_Cs_data_`"
+    - "`prefix_lri_coeff_shrink = v1_Cs_shrinked_data_` when `use_shrink_abfs = t`"
+    - "`prefix_shrink_sinvS = v1_shrink_sinvS_` when `use_shrink_abfs = t`"
+    - "`fn_basis_wfc = basis_wfc_out`, `fn_basis_aux = basis_aux_out`, and `fn_basis_aux_shrink = basis_aux_shrink_out` when `use_shrink_abfs = t`"
+    - "`fn_eigocc_scf = band_out`"
+    - "`fn_vxc_scf = vxc_out` for GW"
+    - "`version_coul_reader = 1`"
+    - "`version_lri_reader = 1`"
+    - "`use_scalapack_gw_wc = t`"
+    - "`use_cholesky_gw_wc = t`"
+    - "`use_elpa_sqrt_coulomb = t`"
+    - "`use_scalapack_ecrpa = t`"
+    - "`parallel_routing = libri`"
+    - "`vq_threshold = 0`"
+    - "`sqrt_coulomb_threshold = 0`"
+    - "`use_fullcoul_exx = t`"
     - Use `use_fullcoul_exx = f` only for an explicit cut-Coulomb EXX definition with a definition-matched benchmark
-    - `use_kpara_scf_eigvec = t`
-    - `libri_chi0_collect_max_bytes = 2147483648`
-    - `libri_chi0_threshold_C = 1e-4`
-    - `libri_chi0_threshold_G = 1e-5`
-    - `libri_exx_threshold_V = 1e-2`
-    - `libri_exx_threshold_C = 1e-4`
-    - `libri_exx_threshold_D = 1e-4`
+    - "`use_kpara_scf_eigvec = t`"
+    - "`libri_chi0_collect_max_bytes = 2147483648`"
+    - "`libri_chi0_threshold_C = 1e-4`"
+    - "`libri_chi0_threshold_G = 1e-5`"
+    - "`libri_exx_threshold_V = 1e-2`"
+    - "`libri_exx_threshold_C = 1e-4`"
+    - "`libri_exx_threshold_D = 1e-4`"
   verify:
     - Confirm all shared defaults are present in the generated `librpa.in`
     - Run smoke validation before tighter tuning
@@ -60,14 +60,14 @@
   symptom: Need the full GW-band route rather than the shorter RPA route
   root_cause: GW requires dielectric-function preprocessing, but the heavy real-space imaginary-frequency `Sigc` dump should stay opt-in
   fix:
-    - `task = g0w0`
-    - `option_dielect_func = 3`
-    - `replace_w_head = t`
+    - "`task = g0w0`"
+    - "`option_dielect_func = 3`"
+    - "`replace_w_head = t`"
     - Keep `output_gw_sigc_mat_rf = f` by default
     - Set `output_gw_sigc_mat_rf = t` only when the user explicitly asks to open NSCF band continuation
-    - `libri_g0w0_threshold_C = 1e-5`
-    - `libri_g0w0_threshold_G = 1e-5`
-    - `libri_g0w0_threshold_Wc = 1e-6`
+    - "`libri_g0w0_threshold_C = 1e-5`"
+    - "`libri_g0w0_threshold_G = 1e-5`"
+    - "`libri_g0w0_threshold_Wc = 1e-6`"
   verify:
     - Confirm GW route is requested
     - Confirm `output_gw_sigc_mat_rf` matches whether explicit NSCF band continuation was requested
@@ -80,21 +80,21 @@
   symptom: Periodic GW defaults leave the short molecular route with the wrong handoff settings
   root_cause: The tested molecular path needs direct SCF -> LibRPA handoff and does not use the periodic W-head treatment or shrink lane by default
   fix:
-    - `task = g0w0`
-    - `option_dielect_func = 3`
-    - `replace_w_head = f`
-    - `prefix_coul_full = v1_coulomb_full_iq_`
-    - `prefix_coul_cut = v1_coulomb_cut_iq_`
-    - `prefix_lri_coeff = v1_Cs_data_`
-    - `prefix_eigvecs_scf = KS_eigenvector`
-    - `fn_eigocc_scf = band_out`
-    - `fn_vxc_scf = vxc_out`
-    - `version_coul_reader = 1`
-    - `version_lri_reader = 1`
-    - `use_symmetry_exx = f`
-    - `use_symmetry_gw = f`
-    - `use_soc = 0` unless the chosen spin/SOC route overrides it
-    - `use_shrink_abfs = f`
+    - "`task = g0w0`"
+    - "`option_dielect_func = 3`"
+    - "`replace_w_head = f`"
+    - "`prefix_coul_full = v1_coulomb_full_iq_`"
+    - "`prefix_coul_cut = v1_coulomb_cut_iq_`"
+    - "`prefix_lri_coeff = v1_Cs_data_`"
+    - "`prefix_eigvecs_scf = KS_eigenvector`"
+    - "`fn_eigocc_scf = band_out`"
+    - "`fn_vxc_scf = vxc_out`"
+    - "`version_coul_reader = 1`"
+    - "`version_lri_reader = 1`"
+    - "`use_symmetry_exx = f`"
+    - "`use_symmetry_gw = f`"
+    - "`use_soc = 0` unless the chosen spin/SOC route overrides it"
+    - "`use_shrink_abfs = f`"
     - Keep the shared GW thresholds and keep `output_gw_sigc_mat_rf = f`
   verify:
     - Confirm the route is molecular GW without NSCF/pyatb
@@ -108,7 +108,7 @@
   symptom: Need the shorter RPA path without GW preprocessing
   root_cause: Standard RPA does not require dielectric-function preprocessing, pyatb, NSCF, or band preprocessing
   fix:
-    - `task = rpa`
+    - "`task = rpa`"
     - do not insert `option_dielect_func = 3` as a GW dependency
     - do not run `pyatb`
     - do not run NSCF

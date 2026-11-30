@@ -1,14 +1,14 @@
 - id: nbands-equals-basis-count-401
   scene: Preparing ABACUS inputs for GW or RPA
   symptom: Need to choose `nbands` consistently for SCF and NSCF
-  root_cause: `nbands` must match the basis-function count, otherwise downstream ABACUS/LibRPA stages become inconsistent
+  root_cause: "`nbands` must match the basis-function count, otherwise downstream ABACUS/LibRPA stages become inconsistent"
   fix:
     - Set `nbands` equal to the basis-function count in both `INPUT_scf` and `INPUT_nscf`
     - Count basis functions from each `.orb` file using angular-momentum degeneracy:
-      - `s = 1`
-      - `p = 3`
-      - `d = 5`
-      - `f = 7`
+      - "`s = 1`"
+      - "`p = 3`"
+      - "`d = 5`"
+      - "`f = 7`"
       - continue as `2l + 1`
     - Multiply each angular channel by the radial multiplicity shown in the `.orb` filename
     - Sum over all species and all atoms in the primitive cell
@@ -37,7 +37,7 @@
 - id: solid-kpt-nscf-user-defined-402
   scene: Solid-state GW preparation
   symptom: Need an NSCF band path for post-SCF band processing
-  root_cause: `KPT_nscf` depends on the user-selected band path and cannot be safely guessed
+  root_cause: "`KPT_nscf` depends on the user-selected band path and cannot be safely guessed"
   fix:
     - Ask the user to define `KPT_nscf`
     - Do not auto-invent the NSCF path

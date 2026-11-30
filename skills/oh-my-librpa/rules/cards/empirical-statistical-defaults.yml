@@ -21,11 +21,11 @@
   fix:
     - Enable `use_shrink_abfs = t` by default
     - Ensure `INPUT_scf` contains:
-      - `rpa 1`
-      - `exx_pca_threshold 10`
-      - `shrink_abfs_pca_thr 1e-4`
-      - `shrink_lu_inv_thr 1e-3`
-      - `exx_cs_inv_thr 1e-5`
+      - "`rpa 1`"
+      - "`exx_pca_threshold 10`"
+      - "`shrink_abfs_pca_thr 1e-4`"
+      - "`shrink_lu_inv_thr 1e-3`"
+      - "`exx_cs_inv_thr 1e-5`"
     - Interpret `shrink_abfs_pca_thr` as the control on compressed auxiliary-basis size
     - Interpret `shrink_lu_inv_thr` as the inversion-error control for output `sinvS`
     - Interpret `exx_pca_threshold = 10` as the external-input route when shrink is enabled

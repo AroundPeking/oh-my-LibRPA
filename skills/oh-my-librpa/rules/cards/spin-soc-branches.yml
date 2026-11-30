@@ -1,7 +1,7 @@
 - id: spin-soc-collinear-501
   scene: Spin-polarized workflow without SOC
   symptom: Need a consistent spin setup across ABACUS inputs, helper scripts, and LibRPA
-  root_cause: `INPUT`, `get_diel.py`, `preprocess_abacus_for_librpa_band.py`, and `librpa.in` must use the same spin/SOC branch
+  root_cause: "`INPUT`, `get_diel.py`, `preprocess_abacus_for_librpa_band.py`, and `librpa.in` must use the same spin/SOC branch"
   fix:
     - In `INPUT`, set `nspin = 2` and `lspinorb = 0`
     - In `get_diel.py`, set matching `nspin` and `use_soc = False`

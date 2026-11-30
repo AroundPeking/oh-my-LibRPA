@@ -21,10 +21,13 @@
   symptom: Need a consistent record format across runs
   root_cause: Inconsistent logs make it hard to compare runs or diagnose regressions
   fix:
-    - Record task type: `gw`, `rpa`, or `debug`
-    - Record compute location: `local` or `server`
+    - >-
+      Record task type: `gw`, `rpa`, or `debug`
+    - >-
+      Record compute location: `local` or `server`
     - Record working directory and reference/template source when used
-    - Record input files and key parameters such as `task`, `nfreq`, `use_soc`, `nbands`, and `KPT`
+    - >-
+      Record input files and key parameters such as `task`, `nfreq`, `use_soc`, `nbands`, and `KPT`
     - Record each stage with start time, end time, status, and key outputs
     - Record the final result and the next suggested action
   verify:
