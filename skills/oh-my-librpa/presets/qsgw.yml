@@ -1,0 +1,17 @@
+leaf: qsgw
+base: solid
+system_type: solid
+title: QSGW (quasiparticle self-consistent GW) on the solid template
+blocks: [Driver, QSGW, GW, G0W0 native velocity, Output Control]
+librpa_in:
+  task: qsgw
+remove: []
+abacus_input: {}
+notes:
+  - "Scope and rules are LibRPA's own for now: docs/user_guide/qsgw.md in the LibRPA checkout (20 driver parameters: qsgw_mixer and qsgw_mixing_beta, the band-path channel through fn_band_kpath_info, full Vxc inputs via prefix_vxc_scf/prefix_vxc_band and qsgw_vxc_basis, checkpoints and restart, qsgw_output_qp)."
+  - qsgw is the only QSGW task name; the driver also computes the band-path channel when the band_kpath_info file exists under input_dir.
+  - "Reference inputs: LibRPA regression_tests/testcases/qsgw_* (5 cases, aims and abacus producers)."
+  - OML does not yet set QSGW physics rules; do not invent them here.
+reasons:
+  task: the QSGW task
+source: LibRPA docs/user_guide/qsgw.md; skills/qsgw/SKILL.md

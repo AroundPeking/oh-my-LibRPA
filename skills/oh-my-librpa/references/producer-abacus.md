@@ -8,6 +8,10 @@ This file is the ABACUS-side router below the top-level `oh-my-librpa` entrypoin
 route ABACUS inputs here first, then pick the route leaf from the entry's tree
 (`gw-*`, `rpa-*`, `bse`) or the `abacus-librpa-debug` tool.
 
+## Producer switch in `librpa.in`
+
+`input_preset = abacus-legacy` is the LibRPA name set for this fork's ABACUS reader-v1 output (`stru_out`, `basis_*_out`, `band_out`, `vxc_out`, `KS_eigenvector`, velocity `velocity_matrix`). OML writes it in every ABACUS template and adds only what the preset does not carry: the `v1_*` prefixes (`prefix_coul_full = v1_coulomb_full_iq_`, `prefix_coul_cut = v1_coulomb_cut_iq_`, `prefix_lri_coeff = v1_Cs_data_`, `prefix_lri_coeff_shrink = v1_Cs_shrinked_data_`, `prefix_shrink_sinvS = v1_shrink_sinvS_`) and `version_coul_reader = 1`, `version_lri_reader = 1`. FHI-aims cases use the driver default (`input_preset = fhi-aims`). Upstream ABACUS develop writes a different, short name set (`stru_out.txt`, `KS_wfc_*`, `Cs_*`, `V_full_*`): that is `input_preset = abacus`, not this fork's output.
+
 ## Environment gate (mandatory first step)
 
 - Detect host side before running commands.

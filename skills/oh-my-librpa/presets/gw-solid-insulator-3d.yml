@@ -1,0 +1,16 @@
+leaf: gw-solid-insulator-3d
+base: solid
+system_type: solid
+title: GW on an ordinary 3D cell with a PBE gap (full Coulomb, option 3)
+blocks: [Input Files, Common Settings, Coulomb Matrices, ABF Compression, GW, LibRI Filtering]
+librpa_in: {}
+remove: []
+abacus_input: {}
+notes:
+  - The base template is this leaf; nothing is overridden.
+  - "KPT: ask, default 8 8 8; explicit KPT_nscf; about 20 band-path points per segment."
+  - Shrink stays on (base template); ABACUS-side and LibRPA-side shrink must stay synchronized.
+  - Symmetry lane as in the base template; never with SOC (then symmetry -1 and use_symmetry_exx/gw = f).
+  - PyATB only when the velocity is not native.
+reasons: {}
+source: skills/gw-solid-insulator-3d/SKILL.md; entry references gw-route.md (Solid branch, Periodic symmetry lane, Shrink strategy)

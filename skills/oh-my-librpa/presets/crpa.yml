@@ -1,0 +1,16 @@
+leaf: crpa
+base: solid
+system_type: solid
+title: Constrained RPA (standalone task crpa, or U evaluation during g0w0/qsgw)
+blocks: [Driver, Constrained RPA, Response function]
+librpa_in:
+  task: crpa
+remove: []
+abacus_input: {}
+notes:
+  - "Scope and rules are LibRPA's own for now: docs/user_guide/crpa.md in the LibRPA checkout (31 driver parameters: crpa_enabled with g0w0/qsgw, correlated and ligand species, parent and output orbitals, response windows, tracking, analysis and output formats)."
+  - crpa_enabled requires task = g0w0 or task = qsgw; standalone screening uses task = crpa.
+  - OML does not yet set cRPA physics rules; do not invent them here.
+reasons:
+  task: the standalone cRPA task
+source: LibRPA docs/user_guide/crpa.md; skills/crpa/SKILL.md

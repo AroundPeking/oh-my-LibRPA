@@ -125,7 +125,7 @@ use_symmetry_gw = t
 use_symmetry_rpa = t
 use_kpara_scf_eigvec = t
 
-output_2d_finite_q_diagnostics = t
+output_2d_finite_q_diagnostics = t   # not read by LibRPA master_ghj (silently ignored; kept because older builds printed these diagnostics)
 output_gw_sigc_ks_kf = t
 ```
 

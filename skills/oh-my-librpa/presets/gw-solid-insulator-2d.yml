@@ -1,0 +1,44 @@
+leaf: gw-solid-insulator-2d
+base: solid
+system_type: 2D
+title: GW on a sheet or slab with a PBE gap (strict-2D Ewald route, option 3)
+blocks: [Input Files, GW, G0W0 native velocity, Coulomb Matrices, LibRI Filtering]
+librpa_in:
+  n_params_anacon: 12
+  option_velocity: native
+  g0w0_fn_hr: hrs1_nao.csr
+  g0w0_fn_sr: sr_nao.csr
+  g0w0_fn_rr: rr.csr
+  g0w0_hr_unit: Ry
+  g0w0_rr_unit: Bohr
+  use_2d_dielectric: t
+  use_fullcoul_eps: t
+  use_fullcoul_wc: t
+remove: []
+abacus_input:
+  exx_ewald_dimension: 2
+  out_librpa_2d_coulomb_method: ewald
+  exx_ewald_lambda: 0.25
+  exx_singularity_correction: massidda
+notes:
+  - "option_dielect_func stays 3 (base template): 53 is refused with use_2d_dielectric = t (LibRPA master_ghj, compute_g0w0.cpp)."
+  - One inseparable producer bundle; ABACUS writes librpa_2d_coulomb_head.dat from the in-plane area and the auxiliary monopole normalization; never edit, fit or copy it.
+  - Head/wing data on the full regular k grid (144 points or the converged count), never an IBZ subset.
+  - In-plane k default 12 12 1, vacuum 20 Angstrom, Ewald precision 1e-8 (entry prescriptions strict_2d_gw); keep the spacer fixed inside one comparison.
+  - "Auxiliary Coulomb matrix indefinite or cutoff-sensitive: gw-solid-insulator-2d/references/direct-coulomb.md."
+reasons:
+  n_params_anacon: fixed Pade 12 is the strict-2D convergence profile (strict-2d-protocol.md)
+  use_2d_dielectric: strict-2D analytic dielectric function (LibRPA GW block)
+  use_fullcoul_eps: full 2D Ewald Coulomb in epsilon at every finite q
+  use_fullcoul_wc: average the complete Wc over the actual Gamma cell
+  option_velocity: LibRPA differentiates H(R), S(R), r(R) itself; no PyATB bundle and no full-grid rerun (driver docs, Native G0W0 head/wing velocity)
+  g0w0_fn_hr: ABACUS writes the Hamiltonian blocks as hrs1_nao.csr (hrs1_nao_spin1.csr for the second spin channel)
+  g0w0_fn_sr: ABACUS writes sr_nao.csr; LibRPA's default points at srs1_nao.csr, which ABACUS never writes
+  g0w0_fn_rr: ABACUS writes the position blocks as rr.csr
+  g0w0_hr_unit: ABACUS exports H(R) in Ry
+  g0w0_rr_unit: ABACUS exports r(R) in Bohr
+  exx_ewald_dimension: 2D Ewald summation in the ABACUS producer
+  out_librpa_2d_coulomb_method: ABACUS writes the 2D Coulomb head by Ewald summation
+  exx_ewald_lambda: the strict-2D route's Ewald parameter
+  exx_singularity_correction: massidda singular correction of the truncated Coulomb in the ABACUS producer
+source: skills/gw-solid-insulator-2d/SKILL.md; references strict-2d-protocol.md, parameters-and-gates.md

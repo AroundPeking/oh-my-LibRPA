@@ -1,0 +1,15 @@
+leaf: gw-atom-molecule
+base: molecule
+system_type: molecule
+title: GW on an isolated atom or molecule in a vacuum box (short route, option 53)
+blocks: [Input Files, GW, ABF Compression, LibRI Filtering]
+librpa_in: {}
+remove: []
+abacus_input: {}
+notes:
+  - "The molecule route template is this leaf: task g0w0, option_dielect_func = 53, replace_w_head = t, no NSCF, no PyATB, no preprocess, shrink off, symmetry flags off."
+  - KPT 1 1 1; gamma_only is route-aware, not a rule.
+  - Fill nbands with the basis count; exx_ccp_rmesh_times equals rpa_ccp_rmesh_times (6 in the template); no out_chg, out_mat_r, out_mat_hs2.
+  - After SCF copy OUT.ABACUS/vxc_out.dat to ./vxc_out; stop before LibRPA unless v1_coulomb_full_iq_*, v1_coulomb_cut_iq_*, v1_Cs_data_* and KS_eigenvector_*.dat exist.
+reasons: {}
+source: skills/gw-atom-molecule/SKILL.md; entry card molecular-gw-short-route.yml

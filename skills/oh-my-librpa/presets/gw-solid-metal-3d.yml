@@ -1,0 +1,23 @@
+leaf: gw-solid-metal-3d
+base: solid
+system_type: solid
+title: GW on an ordinary 3D cell with PBE gap = 0 (fd smearing, intraband channel, regularized replay)
+blocks: [GW, Response function, Common Settings]
+librpa_in:
+  use_2d_dielectric: f
+remove: []
+abacus_input:
+  smearing_method: fd
+notes:
+  - "smearing_sigma from the chosen temperature, kB = 3.166811563455607e-6 Ha/K (300 K -> 1.9000869380733278e-3 Ry); the LibRPA sparse-IR beta must encode the same temperature (300 K -> 1052.5834160135762 Ha^-1; LibRPA aborts if abs(beta * kBT - 1) > 1e-10). OML does not preset these two: they follow the temperature you choose."
+  - "rpa_out_vel 1 in INPUT_nscf: replace_w_head needs the velocity matrix."
+  - Response grid with wmax >= max(E) - min(E) over the whole SCF grid (Hartree); nfreq/ntau equal to the grid header; response rpa_wmax equal to GW w_wmax.
+  - Square MPI/BLACS grid (4, 9, 16, 25, ... ranks).
+  - "n_params_anacon = -1 (base template): the driver writes all continuation data; report the band from the separate regularized replay."
+  - PP/NAO/ABFS from the LibRPA database; record the set id and payload SHA-256.
+  - Never set out_librpa_3d_coulomb_method direct_reciprocal (early return, cut prefix only).
+  - "Acceptance: Wing_lambda diagnostics exactly once in the rank-0 log; both v1_coulomb_full_iq_* and v1_coulomb_cut_iq_* present; adjacent-k QP-correction steps below 0.05 eV within +/-1 eV of the Fermi level on the replayed band; frontier-bandwidth GW/PBE ratio inside 1.0-1.3."
+reasons:
+  use_2d_dielectric: stated explicitly because the 2D metal leaf differs in exactly this key
+  smearing_method: fractional Fermi-Dirac occupations from SCF to LibRPA (card gw-metal-solid-branch-303)
+source: skills/gw-solid-metal-3d/SKILL.md; entry cards metal-gw.yml, metal-headwing-velocity.yml, gw-system-branches.yml 303

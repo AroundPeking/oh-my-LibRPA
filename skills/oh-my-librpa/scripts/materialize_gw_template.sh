@@ -10,7 +10,8 @@ Usage:
     [--needs-nscf <auto|true|false>] \
     [--needs-pyatb <auto|true|false>] \
     [--use-shrink-abfs <auto|true|false>] \
-    [--enable-nscf-band-continuation <auto|true|false>]
+    [--enable-nscf-band-continuation <auto|true|false>] \
+    [--leaf <route leaf>]
 
 Behavior:
   - Materializes a GW case directory from the installed template assets
@@ -19,6 +20,8 @@ Behavior:
   - Falls back to the generic periodic GW baseline otherwise
   - Keeps `output_gw_sigc_mat_rf` disabled by default
   - Enables `output_gw_sigc_mat_rf` only when explicit NSCF band continuation is requested
+  - With --leaf, applies the preset of that route leaf (presets/<leaf>.yml): only the
+    librpa.in / ABACUS INPUT keys that differ from the template, each with its reason
   - Writes the selected route to .oh-my-librpa-route.env inside the case dir
 
 Safety:
@@ -101,6 +104,96 @@ set_librpa_bool() {
   mv "$tmp_file" "$file"
 }
 
+set_input_value() {
+  # set or replace "key = value" in a key = value file (librpa.in); append if absent
+  local file="$1"
+  local key="$2"
+  local value="$3"
+  local tmp_file=""
+  [[ -f "$file" ]] || return 0
+  tmp_file="$(mktemp)"
+  awk -v key="$key" -v line="$key = $value" '
+    BEGIN { replaced = 0 }
+    $0 ~ "^[[:space:]]*" key "[[:space:]]*=" { if (!replaced) { print line; replaced = 1 }; next }
+    { print }
+    END { if (!replaced) print line }
+  ' "$file" > "$tmp_file"
+  mv "$tmp_file" "$file"
+}
+
+set_abacus_value() {
+  # set or replace "key value" in an ABACUS INPUT file (whitespace separated); append if absent
+  local file="$1"
+  local key="$2"
+  local value="$3"
+  local tmp_file=""
+  [[ -f "$file" ]] || return 0
+  tmp_file="$(mktemp)"
+  awk -v key="$key" -v line="$key	$value" '
+    BEGIN { replaced = 0 }
+    $0 ~ "^[[:space:]]*" key "([[:space:]]|$)" { if (!replaced) { print line; replaced = 1 }; next }
+    { print }
+    END { if (!replaced) print line }
+  ' "$file" > "$tmp_file"
+  mv "$tmp_file" "$file"
+}
+
+remove_input_key() {
+  local file="$1"
+  local key="$2"
+  local tmp_file=""
+  [[ -f "$file" ]] || return 0
+  tmp_file="$(mktemp)"
+  awk -v key="$key" '$0 !~ "^[[:space:]]*" key "[[:space:]]*="' "$file" > "$tmp_file"
+  mv "$tmp_file" "$file"
+}
+
+preset_section() {
+  # flat entries of one section of a preset file, as "key<TAB>value" (map) or "-<TAB>key" (list)
+  local file="$1"
+  local section="$2"
+  awk -v section="$section" '
+    /^[A-Za-z_][A-Za-z0-9_-]*:/ { in_section = ($0 ~ "^" section ":"); next }
+    in_section && /^  - [A-Za-z0-9_]+[[:space:]]*$/ { sub(/^  - /, "-\t"); print; next }
+    in_section && /^  [A-Za-z0-9_]+: / { sub(/^  /, ""); sub(/: /, "\t"); print; next }
+  ' "$file"
+}
+
+apply_leaf_preset() {
+  local leaf="$1"
+  local case_dir_arg="$2"
+  local preset="$installed_root/presets/$leaf.yml"
+  local base="" key="" value="" input=""
+  if [[ ! -f "$preset" ]]; then
+    fail "no preset for leaf '$leaf'; available: $(ls "$installed_root/presets" 2>/dev/null | sed 's/\.yml$//' | tr '\n' ' ')"
+  fi
+  base="$(awk -F': ' '/^base:/ { print $2; exit }' "$preset")"
+  if [[ "$base" == "solid" && "$system_type" == "molecule" ]]; then
+    fail "leaf '$leaf' builds on the solid template: materialize with --system-type solid or 2D"
+  fi
+  if [[ "$base" == "molecule" && "$system_type" != "molecule" ]]; then
+    fail "leaf '$leaf' builds on the molecule template: materialize with --system-type molecule"
+  fi
+  if [[ "$base" == "none" ]]; then
+    fail "leaf '$leaf' has no librpa.in preset; follow skills/$leaf/SKILL.md"
+  fi
+  while IFS=$'\t' read -r key value; do
+    [[ -n "$key" ]] || continue
+    if [[ "$key" == "-" ]]; then remove_input_key "$case_dir_arg/librpa.in" "$value"; fi
+  done < <(preset_section "$preset" remove)
+  while IFS=$'\t' read -r key value; do
+    [[ -n "$key" ]] || continue
+    set_input_value "$case_dir_arg/librpa.in" "$key" "$value"
+  done < <(preset_section "$preset" librpa_in)
+  while IFS=$'\t' read -r key value; do
+    [[ -n "$key" ]] || continue
+    for input in INPUT_scf INPUT_nscf INPUT; do
+      set_abacus_value "$case_dir_arg/$input" "$key" "$value"
+    done
+  done < <(preset_section "$preset" abacus_input)
+  route_note="$route_note Applied the $leaf preset."
+}
+
 overlay_route_files() {
   local route_dir="$1"
   local case_dir="$2"
@@ -128,6 +221,7 @@ needs_nscf="auto"
 needs_pyatb="auto"
 use_shrink_abfs="auto"
 enable_nscf_band_continuation="auto"
+leaf=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -137,6 +231,7 @@ while [[ $# -gt 0 ]]; do
     --needs-pyatb) needs_pyatb="$2"; shift 2 ;;
     --use-shrink-abfs) use_shrink_abfs="$2"; shift 2 ;;
     --enable-nscf-band-continuation) enable_nscf_band_continuation="$2"; shift 2 ;;
+    --leaf) leaf="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *)
       echo "Unknown argument: $1" >&2
@@ -223,6 +318,10 @@ if [[ "$route_id" == "molecule-gw-no-nscf-no-pyatb-no-shrink" ]]; then
   fi
 fi
 
+if [[ -n "$leaf" ]]; then
+  apply_leaf_preset "$leaf" "$case_dir"
+fi
+
 metadata_file="$case_dir/.oh-my-librpa-route.env"
 workflow_helper_bundle='get_diel.py;perform.sh;preprocess_abacus_for_librpa_band.py;run_abacus.sh;output_librpa.py;plot_gw_band_paper.py'
 {
@@ -235,6 +334,7 @@ workflow_helper_bundle='get_diel.py;perform.sh;preprocess_abacus_for_librpa_band
   printf 'OH_MY_LIBRPA_ENABLE_NSCF_BAND_CONTINUATION=%q\n' "$enable_nscf_band_continuation"
   printf 'OH_MY_LIBRPA_REFERENCE_TEMPLATE=%q\n' "$reference_template"
   printf 'OH_MY_LIBRPA_WORKFLOW_HELPER_BUNDLE=%q\n' "$workflow_helper_bundle"
+  printf 'OH_MY_LIBRPA_LEAF=%q\n' "$leaf"
   printf 'OH_MY_LIBRPA_ROUTE_NOTE=%q\n' "$route_note"
 } > "$metadata_file"
 
@@ -246,6 +346,7 @@ NEEDS_PYATB=$needs_pyatb
 USE_SHRINK_ABFS=$use_shrink_abfs
 ENABLE_NSCF_BAND_CONTINUATION=$enable_nscf_band_continuation
 REFERENCE_TEMPLATE=$reference_template
+LEAF=$leaf
 CASE_DIR=$case_dir
 NOTE=$route_note
 EOF

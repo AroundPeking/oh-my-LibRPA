@@ -22,7 +22,7 @@ Periodic in two directions, vacuum in the third, ordinary cell, PBE gap > 0.
 
 ## Protocol
 
-1. Materialize with `bash "$S/scripts/materialize_gw_template.sh" --case-dir <new empty dir> --system-type 2D` (`$S` = the entry's directory), then set the keys above.
+1. Materialize with `bash "$S/scripts/materialize_gw_template.sh" --case-dir <new empty dir> --system-type 2D --leaf gw-solid-insulator-2d` (`$S` = the entry's directory). The preset `presets/gw-solid-insulator-2d.yml` applies exactly the keys above, each with its reason; `python -m oml_mcp.presets show gw-solid-insulator-2d` prints the result.
 2. Producer: the entry's `references/producer-abacus.md`, or `producer-fhi-aims.md` when FHI-aims produces the mean field. Nothing below this line differs between the two.
 3. Checks and LibRPA: the entry's `references/librpa-shared.md`, then the entry's gates 4 to 6.
 

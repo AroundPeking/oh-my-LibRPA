@@ -2,6 +2,9 @@
 # Do not reuse this file for the short molecular GW route; materialize `routes/molecule-gw-no-nscf-no-pyatb-no-shrink/` instead.
 # Do not use the symmetry flags below for SOC cases.
 task = g0w0
+# LibRPA master_ghj: the ABACUS reader-v1 file names of this fork (stru_out, basis_*_out, band_out,
+# vxc_out, KS_eigenvector, velocity_matrix); the v1_* prefixes below are the only deviations.
+input_preset = abacus-legacy
 tfgrids_type = minimax
 nfreq = 16
 n_params_anacon = -1

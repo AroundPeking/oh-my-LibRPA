@@ -2,6 +2,9 @@
 # Tested against the H2O smoke route from 2026-03-07.
 
 task = g0w0
+# LibRPA master_ghj: the ABACUS reader-v1 file names of this fork (stru_out, basis_*_out, band_out,
+# vxc_out, KS_eigenvector, velocity_matrix); the v1_* prefixes below are the only deviations.
+input_preset = abacus-legacy
 nfreq = 16
 option_dielect_func = 53
 replace_w_head = t

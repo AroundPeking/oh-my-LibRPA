@@ -57,7 +57,7 @@ convergence claim.
 
 ## Default `librpa.in` Preset for RPA
 
-For RPA requests, set:
+Materialize with `bash "$S/scripts/materialize_gw_template.sh" --case-dir <new empty dir> --system-type solid --needs-nscf false --needs-pyatb false --leaf rpa-total` (`$S` = the entry's directory): the preset `presets/rpa-total.yml` sets `task = rpa`, the RPA LibRI thresholds and removes the GW-only keys. What it does, key by key:
 
 - `task = rpa`
 - `nfreq = 16`

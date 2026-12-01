@@ -1,0 +1,28 @@
+leaf: gw-supercell-3d
+base: solid
+system_type: solid
+title: GW on a large 3D cell with a sparse k-mesh (option 53, native velocity)
+blocks: [Input Files, GW, G0W0 native velocity, LibRI Filtering]
+librpa_in:
+  option_dielect_func: 53
+  option_velocity: native
+  g0w0_fn_hr: hrs1_nao.csr
+  g0w0_fn_sr: sr_nao.csr
+  g0w0_fn_rr: rr.csr
+  g0w0_hr_unit: Ry
+  g0w0_rr_unit: Bohr
+remove: []
+abacus_input: {}
+notes:
+  - 53 requires use_2d_dielectric = f and is G0W0-only (never RPA); the strict-2D route cannot use it.
+  - nbands = basis count, which is large here; MPI ranks must not exceed nbands (a 53-band cell crashed above 50 ranks, the same job passed with nbands 100 written out).
+  - If the PBE gap is 0, add the whole gw-solid-metal-3d contract (smearing, matched beta, rpa_out_vel 1, square MPI grid, regularized replay).
+reasons:
+  option_dielect_func: full-BZ analytic head/wing; user decision 2026-11-30 that supercells do not run correctly with 3
+  option_velocity: LibRPA differentiates H(R), S(R), r(R) itself; no PyATB bundle and no full-grid rerun (driver docs, Native G0W0 head/wing velocity)
+  g0w0_fn_hr: ABACUS writes the Hamiltonian blocks as hrs1_nao.csr (hrs1_nao_spin1.csr for the second spin channel)
+  g0w0_fn_sr: ABACUS writes sr_nao.csr; LibRPA's default points at srs1_nao.csr, which ABACUS never writes
+  g0w0_fn_rr: ABACUS writes the position blocks as rr.csr
+  g0w0_hr_unit: ABACUS exports H(R) in Ry
+  g0w0_rr_unit: ABACUS exports r(R) in Bohr
+source: skills/gw-supercell-3d/SKILL.md; entry references gw-route.md (Solid branch), run-protocol.md (Velocity source)

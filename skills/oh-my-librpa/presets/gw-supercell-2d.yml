@@ -1,0 +1,43 @@
+leaf: gw-supercell-2d
+base: solid
+system_type: 2D
+title: GW on a large sheet or slab with a sparse in-plane k-mesh (strict-2D route, native velocity)
+blocks: [Input Files, GW, G0W0 native velocity, Coulomb Matrices, LibRI Filtering]
+librpa_in:
+  n_params_anacon: 12
+  option_velocity: native
+  g0w0_fn_hr: hrs1_nao.csr
+  g0w0_fn_sr: sr_nao.csr
+  g0w0_fn_rr: rr.csr
+  g0w0_hr_unit: Ry
+  g0w0_rr_unit: Bohr
+  use_2d_dielectric: t
+  use_fullcoul_eps: t
+  use_fullcoul_wc: t
+remove: []
+abacus_input:
+  exx_ewald_dimension: 2
+  out_librpa_2d_coulomb_method: ewald
+  exx_ewald_lambda: 0.25
+  exx_singularity_correction: massidda
+notes:
+  - "53 is refused here (compute_g0w0.cpp: option_dielect_func=53 requires use_2d_dielectric=false); this leaf is the strict-2D route with option 3."
+  - A sheet run as a 3D-periodic slab with converged vacuum (use_2d_dielectric = f) may use 53 as in gw-supercell-3d; that is a different route, never mixed with this one inside a comparison.
+  - nbands = basis count; MPI ranks must not exceed nbands.
+  - If the PBE gap is 0, use the gw-solid-metal-2d preset instead (n_params_anacon -1, fd smearing).
+reasons:
+  n_params_anacon: fixed Pade 12, the strict-2D convergence profile
+  use_2d_dielectric: strict-2D analytic dielectric function
+  use_fullcoul_eps: full 2D Ewald Coulomb in epsilon at every finite q
+  use_fullcoul_wc: average the complete Wc over the actual Gamma cell
+  option_velocity: LibRPA differentiates H(R), S(R), r(R) itself; no PyATB bundle and no full-grid rerun (driver docs, Native G0W0 head/wing velocity)
+  g0w0_fn_hr: ABACUS writes the Hamiltonian blocks as hrs1_nao.csr (hrs1_nao_spin1.csr for the second spin channel)
+  g0w0_fn_sr: ABACUS writes sr_nao.csr; LibRPA's default points at srs1_nao.csr, which ABACUS never writes
+  g0w0_fn_rr: ABACUS writes the position blocks as rr.csr
+  g0w0_hr_unit: ABACUS exports H(R) in Ry
+  g0w0_rr_unit: ABACUS exports r(R) in Bohr
+  exx_ewald_dimension: 2D Ewald summation in the ABACUS producer
+  out_librpa_2d_coulomb_method: ABACUS writes the 2D Coulomb head by Ewald summation
+  exx_ewald_lambda: the strict-2D route's Ewald parameter
+  exx_singularity_correction: massidda singular correction of the truncated Coulomb in the ABACUS producer
+source: skills/gw-supercell-2d/SKILL.md; gw-solid-insulator-2d/references/strict-2d-protocol.md

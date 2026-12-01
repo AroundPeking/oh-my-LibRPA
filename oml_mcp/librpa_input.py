@@ -132,7 +132,10 @@ def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
     dielect = _as_int(keys.get("option_dielect_func"))
     fullcoul = _as_bool(keys.get("use_fullcoul_wc"))
     if dimension == "3d":
-        if dielect == 4:
+        # QSGW has a legitimate head-only prescription (LibRPA driver docs: option 4
+        # uses the native velocity for the existing analytic head-only correction), and
+        # LibRPA's own regression input qsgw_aims_Si_k333_headonly_libri carries it.
+        if dielect == 4 and keys.get("task", "").strip() != "qsgw":
             return Finding(
                 "librpa.input.dielect",
                 "FAIL",

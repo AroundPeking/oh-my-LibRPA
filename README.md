@@ -72,7 +72,24 @@ method
 passes (version, basis from the database, inputs from the template, static checks
 with zero FAIL, submission, result), the defaults a case must satisfy
 (`nbands` = basis count, `nfreq 16`, `scf_thr 1e-6`, `scf_nmax 150`), and the
-routing table above. Load it first, every turn.
+routing table above. Load it first, every turn. `oml-index` is the outer lookup:
+by material, dimension, gap and situation it names the one leaf to load, the
+producer page, and the tools; `qsgw` and `crpa` are thin leaves on top of a GW
+leaf that set the LibRPA task and point to LibRPA's own guides.
+
+Each route leaf has a minimal preset, `skills/oh-my-librpa/presets/<leaf>.yml`:
+only the `librpa.in` and ABACUS INPUT keys that differ from the template, each
+with its reason and the LibRPA parameter block it belongs to.
+`materialize_gw_template.sh --leaf <leaf>` applies it.
+
+## Aligned with the LibRPA driver
+
+`oml_mcp/librpa_keys/` holds the input-key vocabulary of the target LibRPA
+revision (`scripts/extract_librpa_keys.py` regenerates it from a checkout).
+`tests/test_librpa_key_vocabulary.py` fails when a template, preset, card or
+checker carries a key the driver no longer reads; the driver ignores unknown
+keys and aborts on removed ones. `tests/fixtures/librpa_regression_inputs.json`
+snapshots LibRPA's own regression inputs, and the audit must accept them.
 
 ## Quick start
 

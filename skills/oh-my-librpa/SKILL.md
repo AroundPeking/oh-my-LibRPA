@@ -1,6 +1,6 @@
 ---
 name: oh-my-librpa
-description: ENTRY skill for OML and all ABACUS/FHI-aims + LibRPA work — load FIRST, every turn, when the user says oml/OML/oh-my-librpa; asks to run, prepare, submit, check, debug or plot a GW, G0W0, QSGW, RPA, EXX or BSE calculation (能带, 对称性, shrink, 基组, 赝势, 辅助基, master_ghj, 超胞, 金属); to develop, fix or follow OML (按 oml 跑); or continues it (继续, 跑X吧, 能带看看). Reload after any compaction. gw-*, rpa-*, bse are its route leaves; abacus-*, librpa-*, gw-toolchain, fhi-aims-build are tools. Never load one alone.
+description: ENTRY skill for OML and all ABACUS/FHI-aims + LibRPA work — load FIRST, every turn, when the user says oml/OML/oh-my-librpa; asks to run, prepare, submit, check, debug or plot a GW/G0W0/QSGW, RPA/cRPA, EXX or BSE calculation (能带, 对称性, shrink, 基组, 赝势, 辅助基, master_ghj, 超胞, 金属); to develop, fix or follow OML (按 oml 跑); or continues it (继续, 跑X吧, 能带看看). Reload after any compaction. gw-*, rpa-*, bse are its route leaves; abacus-*, librpa-*, gw-toolchain, fhi-aims-build are tools. Never alone.
 ---
 
 # Oh-My-LibRPA Stable Workflow
@@ -71,7 +71,7 @@ specification. Each one has a measured failure behind it:
 
 ## 4. RUN protocol — six gates in order
 
-`$S` is this skill's base dir. Long form: `references/run-protocol.md`.
+`$S` = this directory; long form `references/run-protocol.md`.
 
 1. **Version.** Default: latest `master_ghj` of ABACUS and LibRPA. Fetch first,
    then record both commits and both executable SHA-256s. No registered profile
@@ -105,9 +105,10 @@ request without approval of that action.
 
 ## 6. Which leaf to add
 
-One leaf per request, chosen by this tree. Producer code is not a level: ABACUS and
-FHI-aims differ only in the DFT stage (`references/producer-*.md`); after the output
-files `references/librpa-shared.md` is the same.
+One leaf per request, chosen by this tree (material lookup: `oml-index`). Producer code is
+not a level: ABACUS and FHI-aims differ only in the DFT stage
+(`references/producer-*.md`); after the output files `references/librpa-shared.md` is the
+same. `--leaf <leaf>` applies `presets/<leaf>.yml`.
 
 | Request | Leaf |
 |---|---|
@@ -117,6 +118,7 @@ files `references/librpa-shared.md` is the same.
 | GW, solid, PBE gap = 0 (metal): 3D / 2D | `gw-solid-metal-3d` / `gw-solid-metal-2d` |
 | RPA total energy | `rpa-total` |
 | RPA, Delta-Sternheimer: atom / molecule / solid | `rpa-delta-st-atom` / `-molecule` / `-solid` (+ `abacus-delta-st-efficient-production`) |
+| QSGW; cRPA | `qsgw`; `crpa` |
 | Excitons | `bse` |
 | A run already failed | `abacus-librpa-debug`; unconverged SCF `abacus-scf-convergence` |
 | PP/orbital choice, PBE-vs-aims head | `abacus-pp-pbe-head-screening`; `.abfs` `abacus-librpa-abfs-orbital`; `.orb` `siab-generate-orbitals` |
@@ -127,14 +129,13 @@ files `references/librpa-shared.md` is the same.
 A RUN delivery ends with an `OML compliance` block: skills in context, case
 (material, task, dimensionality, nspin, symmetry, shrink, velocity), the six
 gates with their recorded values, and `deviations: <none|what and why>`. An
-unpassed gate is written as unpassed. Field-by-field template:
-`references/run-protocol.md`.
+unpassed gate is written as unpassed.
 
 ## References
 
 Tree index: `producer-abacus.md` · `producer-fhi-aims.md` · `librpa-shared.md` ·
 `gw-branches.md` · `gw-librpa-in-preset.md` · `gw-required-checks.md` ·
-`gw-stage-success-and-plotting.md` · `gw-basis-source-and-order.md` —
+`gw-stage-success-and-plotting.md` —
 long form: `run-protocol.md` (gates, velocity, spin/SOC) · `gw-route.md` · `rpa-route.md` ·
 `bse-route.md` + `bse-plotting.md` · `delta-st-route.md` · `debug-route.md` ·
 `pp-nao-abfs-library.md` · `server-profiles.md` · cards under `rules/cards/`.

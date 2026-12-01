@@ -1,0 +1,13 @@
+leaf: rpa-delta-st-solid
+base: none
+system_type: none
+title: Delta-Sternheimer RPA (solid); the LibRPA stage reads the Sternheimer response
+blocks: [Driver, Sternheimer RPA, Input Files]
+librpa_in: {}
+remove: []
+abacus_input: {}
+notes:
+  - "No librpa.in preset: the producer is ABACUS's Sternheimer response (isolated RI coupling, GreenX grids, PCA basis), and LibRPA consumes it through the Sternheimer RPA block (prefix_sternheimer_*, fn_sternheimer_*, sternheimer_iq, ...). The contract is the skill's own."
+  - Follow skills/rpa-delta-st-solid/SKILL.md and its references (parameter-contract.md, pregate-and-acceptance-gate.md, convergence-order.md, run-time-layout.md, reporting-sos-reuse.md).
+reasons: {}
+source: skills/rpa-delta-st-solid/SKILL.md

@@ -26,6 +26,7 @@ For GW requests, set:
 - `fn_vxc_scf = vxc_out`
 - `version_coul_reader = 1`
 - `version_lri_reader = 1`
+- `input_preset = abacus-legacy` (the fork's ABACUS reader-v1 name set; see `producer-abacus.md`)
 - `eigensolver_method = elpa` (the replacement for the removed `use_elpa_sqrt_coulomb`). Do not carry `use_scalapack_gw_wc`, `use_scalapack_ecrpa` or `use_elpa_sqrt_coulomb` (removed; the master_ghj driver aborts at parse time), `g0w0_headwing_velocity` or `use_pyatb` (removed; their replacement is `option_velocity`), or `use_cholesky_gw_wc` (not read; matrix routing is automatic).
 - `parallel_routing = libri`
 - `vq_threshold = 0`

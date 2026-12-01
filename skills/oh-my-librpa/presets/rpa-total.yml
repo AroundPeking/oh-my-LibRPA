@@ -1,0 +1,29 @@
+leaf: rpa-total
+base: solid
+system_type: solid
+materialize_args: "--system-type solid --needs-nscf false --needs-pyatb false"
+title: RPA correlation energy (SCF -> LibRPA, no GW-only keys)
+blocks: [Driver, Input Files, Common Settings, Coulomb Matrices, LibRI Filtering]
+librpa_in:
+  task: rpa
+  libri_exx_threshold_V: 1e-1
+remove:
+  - option_dielect_func
+  - replace_w_head
+  - output_gw_sigc_mat_rf
+  - n_params_anacon
+  - option_qpe_solver
+  - use_qpe_adaptive_damp
+  - minimax_regulation
+abacus_input: {}
+notes:
+  - "RPA is SCF -> LibRPA: no pyatb, no NSCF, no preprocess_abacus_for_librpa_band.py, no KPT_nscf. Materialize with the arguments above."
+  - use_fullcoul_exx = f only for an explicitly requested cut-Coulomb EXX definition with a definition-matched benchmark.
+  - The strict-2D SOS-RPA replay is a separate registered route (profiles abacus-librpa-2026-09-02/03/29-strict2d-sos-rpa-v1/v2/v3); see skills/rpa-total/SKILL.md.
+  - 53 is not supported for RPA energies (LibRPA compute_rpa.cpp).
+reasons:
+  task: the RPA correlation energy
+  libri_exx_threshold_V: RPA preset of skills/rpa-total/SKILL.md (1e-1; the GW template uses 1e-2)
+  option_dielect_func: removed because it is GW-only; the checker warns when an RPA input still carries it
+  replace_w_head: removed for the standard RPA route; head/wing belongs to the strict-2D SOS-RPA replay
+source: skills/rpa-total/SKILL.md

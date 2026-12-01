@@ -1,0 +1,50 @@
+leaf: gw-solid-metal-2d
+base: solid
+system_type: 2D
+title: GW on a gapless sheet or slab (strict-2D Ewald route plus the metal contract)
+blocks: [Input Files, GW, G0W0 native velocity, Coulomb Matrices, LibRI Filtering]
+librpa_in:
+  n_params_anacon: -1
+  option_velocity: native
+  g0w0_fn_hr: hrs1_nao.csr
+  g0w0_fn_sr: sr_nao.csr
+  g0w0_fn_rr: rr.csr
+  g0w0_hr_unit: Ry
+  g0w0_rr_unit: Bohr
+  use_2d_dielectric: t
+  use_fullcoul_eps: t
+  use_fullcoul_wc: t
+remove: []
+abacus_input:
+  exx_ewald_dimension: 2
+  out_librpa_2d_coulomb_method: ewald
+  exx_ewald_lambda: 0.25
+  exx_singularity_correction: massidda
+  smearing_method: fd
+notes:
+  - "smearing_sigma from the chosen temperature, kB = 3.166811563455607e-6 Ha/K (300 K -> 1.9000869380733278e-3 Ry); the LibRPA sparse-IR beta must encode the same temperature (300 K -> 1052.5834160135762 Ha^-1; LibRPA aborts if abs(beta * kBT - 1) > 1e-10). OML does not preset these two: they follow the temperature you choose."
+  - "rpa_out_vel 1 in INPUT_nscf: replace_w_head needs the velocity matrix."
+  - Response grid with wmax >= max(E) - min(E) over the whole SCF grid (Hartree); nfreq/ntau equal to the grid header; response rpa_wmax equal to GW w_wmax.
+  - Square MPI/BLACS grid (4, 9, 16, 25, ... ranks).
+  - "n_params_anacon = -1 (base template): the driver writes all continuation data; report the band from the separate regularized replay."
+  - PP/NAO/ABFS from the LibRPA database; record the set id and payload SHA-256.
+  - Keep the spacer at its converged value; do not trade it for a different k mesh inside one comparison.
+  - "\"metallic static 2D Schur 1/q coefficient is not positive real\": the 1/q coefficient at Gamma is real by construction; a relative imaginary part near 1e-8 under a real part of order 1e2 is numerical. Read the printed diagnostic before changing anything."
+  - Doped sheets inherit the whole contract; neutral 2D metals need no nelec_delta but keep every other item.
+reasons:
+  n_params_anacon: the metal contract writes all continuation data and reports the regularized replay (card 303)
+  use_2d_dielectric: strict-2D Ewald treatment on top of the metal contract (card 304)
+  use_fullcoul_eps: full 2D Ewald Coulomb in epsilon at every finite q
+  use_fullcoul_wc: average the complete Wc over the actual Gamma cell
+  smearing_method: fractional occupations, as for the 3D metal
+  option_velocity: LibRPA differentiates H(R), S(R), r(R) itself; no PyATB bundle and no full-grid rerun (driver docs, Native G0W0 head/wing velocity)
+  g0w0_fn_hr: ABACUS writes the Hamiltonian blocks as hrs1_nao.csr (hrs1_nao_spin1.csr for the second spin channel)
+  g0w0_fn_sr: ABACUS writes sr_nao.csr; LibRPA's default points at srs1_nao.csr, which ABACUS never writes
+  g0w0_fn_rr: ABACUS writes the position blocks as rr.csr
+  g0w0_hr_unit: ABACUS exports H(R) in Ry
+  g0w0_rr_unit: ABACUS exports r(R) in Bohr
+  exx_ewald_dimension: 2D Ewald summation in the ABACUS producer
+  out_librpa_2d_coulomb_method: ABACUS writes the 2D Coulomb head by Ewald summation
+  exx_ewald_lambda: the strict-2D route's Ewald parameter
+  exx_singularity_correction: massidda singular correction of the truncated Coulomb in the ABACUS producer
+source: skills/gw-solid-metal-2d/SKILL.md; entry cards metal-gw.yml, metal-headwing-velocity.yml, gw-system-branches.yml 304
