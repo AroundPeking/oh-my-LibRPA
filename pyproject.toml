@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "oh-my-librpa-mcp"
-version = "0.4.11"
+version = "0.5.0"
 description = "Deterministic validation and controlled execution for ABACUS, LibRPA, and PyATB"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -31,17 +31,7 @@ include = ["oml_mcp*"]
 [tool.setuptools.package-data]
 oml_mcp = [
   "profiles/*.json",
-  "admission_manifests/*.json",
-  "benchmark_suites/*.json",
-  "benchmarks/*.json",
-  "execution_profiles_registry/*.json",
-  "route_benchmarks/*.json",
-  "scientific_benchmarks/*.json",
-  "material_classes/*.json",
   "known_issues/*.json",
   "parameter_prescriptions/*.json",
   "parameter_knowledge/*.json",
-  "policy/*.json",
-  "retry_rules/*.json",
-  "fast_cases/*.json",
 ]

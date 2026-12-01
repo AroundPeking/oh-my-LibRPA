@@ -94,15 +94,6 @@ class AimsRouteTest(unittest.TestCase):
                     plan_case(root, **kwargs)
                 self.assertIn(expected, str(caught.exception))
 
-    def test_a_bundle_without_output_librpa_is_refused_before_it_runs(self):
-        from oml_mcp.errors import OMLError
-        from oml_mcp.materializer import _verify_aims_inputs
-
-        root = self._bundle(control=CONTROL_WITHOUT_LIBRPA)
-        with self.assertRaises(OMLError) as caught:
-            _verify_aims_inputs(root)
-        self.assertIn("output librpa", " ".join(caught.exception.evidence))
-
     def test_the_output_librpa_scan_ignores_comments_and_subtags(self):
         from oml_mcp.materializer import _control_in_requests_librpa
 
@@ -113,16 +104,6 @@ class AimsRouteTest(unittest.TestCase):
         self.assertFalse(_control_in_requests_librpa("xc pbe\n"))
         # A different output directive must not be mistaken for the LibRPA one.
         self.assertFalse(_control_in_requests_librpa("output dipole\n"))
-
-    def test_an_empty_geometry_is_refused(self):
-        from oml_mcp.errors import OMLError
-        from oml_mcp.materializer import _verify_aims_inputs
-
-        root = self._bundle()
-        (root / "geometry.in").write_text("", encoding="utf-8")
-        with self.assertRaises(OMLError) as caught:
-            _verify_aims_inputs(root)
-        self.assertIn("geometry.in", " ".join(caught.exception.evidence))
 
     def test_control_in_is_recorded_as_an_execution_input(self):
         from oml_mcp.provenance import execution_input_manifest
@@ -187,154 +168,6 @@ class AimsValidatorTest(unittest.TestCase):
         gate = [g for g in report.gates if g.gate_id == "aims.inputs"][0]
         self.assertEqual(gate.status, "FAIL")
         self.assertIn("output librpa", gate.message)
-
-
-class AimsMaterializationTest(unittest.TestCase):
-    """The aims bundle must materialize into a run with the right two stages."""
-
-    def setUp(self):
-        import shutil
-
-        from oml_mcp.execution_profiles import ExecutionProfile
-
-        self.tmp = tempfile.TemporaryDirectory()
-        base = pathlib.Path(self.tmp.name).resolve()
-        self.src = base / "case"
-        self.src.mkdir()
-        for name, text in (
-            ("control.in", CONTROL),
-            ("geometry.in", GEOMETRY),
-            ("librpa.in", LIBRPA),
-        ):
-            (self.src / name).write_text(text, encoding="utf-8")
-        runroot = base / "runs"
-        runroot.mkdir()
-        resources = {
-            "partition": "debug",
-            "nodes": 1,
-            "ntasks_per_node": 4,
-            "cpus_per_task": 8,
-            "memory_mb": 64000,
-            "walltime_minutes": 0,
-        }
-        self.profile = ExecutionProfile(
-            profile_id="aims-probe",
-            source_path=base / "p.json",
-            transport="local",
-            allowed_source_roots=(base,),
-            allowed_run_roots=(runroot,),
-            state_db=base / "state.db",
-            scheduler=resources,
-            resources=resources,
-            runtime={
-                "python": "/usr/bin/python3",
-                "mpi_launcher": "/usr/bin/mpirun",
-                "abacus": "/x/abacus",
-                "librpa": "/x/chi0",
-                "aims": "/opt/aims.mpi.x",
-                "mpi_ranks": 4,
-                "pyatb_mpi_ranks": 1,
-                "omp_threads": 8,
-            },
-            sources={},
-            environment={},
-            ssh=None,
-        )
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def test_the_run_carries_aims_then_librpa_and_renders_the_buffering(self):
-        from oml_mcp.materializer import prepare_run
-        from oml_mcp.planner import plan_case
-
-        plan = plan_case(self.src, task="gw", system_type="solid", headwing=True)
-        result = prepare_run(
-            self.src,
-            plan.digest,
-            self.profile,
-            execution_receipt={"probe": True},
-            profile_id=None,
-        )
-        self.assertEqual(tuple(result["stages"]), ("aims", "librpa"))
-        run_dir = pathlib.Path(result["local_run_dir"])
-        stage_script = (run_dir / ".oml" / "stages" / "aims.slurm").read_text()
-        self.assertIn("export FORT_BUFFERED=TRUE", stage_script)
-        self.assertIn('"$OML_AIMS"', stage_script)
-
-    def test_an_aims_run_records_that_the_basis_disclosure_does_not_apply(self):
-        # An aims case has no STRU/PP/NAO/ABFS set. Recording "not-applicable"
-        # keeps the acknowledgement step from reading silence as a clean bill.
-        from oml_mcp.materializer import prepare_run
-        from oml_mcp.planner import plan_case
-
-        plan = plan_case(self.src, task="gw", system_type="solid", headwing=True)
-        result = prepare_run(
-            self.src,
-            plan.digest,
-            self.profile,
-            execution_receipt={"probe": True},
-            profile_id=None,
-        )
-        self.assertEqual(result["basis_disclosure"]["state"], "not-applicable")
-        self.assertIn("control.in", result["basis_disclosure"]["reason"])
-
-
-class AimsScopeGuardTest(unittest.TestCase):
-    """Checks that must hold for an aims bundle just as for an ABACUS one."""
-
-    def setUp(self):
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = pathlib.Path(self.tmp.name)
-        (self.root / "control.in").write_text(CONTROL, encoding="utf-8")
-        (self.root / "geometry.in").write_text(GEOMETRY, encoding="utf-8")
-
-    def tearDown(self):
-        self.tmp.cleanup()
-
-    def test_an_input_dir_outside_the_bundle_is_refused(self):
-        # input_dir is producer-independent: LibRPA reads from it either way, so
-        # a path leaving the immutable bundle must fail on both branches.
-        from oml_mcp.errors import OMLError
-        from oml_mcp.materializer import _verify_controlled_scope
-
-        (self.root / "librpa.in").write_text(
-            "task = g0w0\ninput_dir = ../../elsewhere\nnfreq = 16\n",
-            encoding="utf-8",
-        )
-
-        class Plan:
-            route = "periodic_gw_aims"
-            options = {"system_type": "solid", "soc": False}
-
-        with self.assertRaises(OMLError) as caught:
-            _verify_controlled_scope(self.root, Plan())
-        self.assertIn("immutable run bundle", str(caught.exception))
-
-    def test_an_in_bundle_input_dir_is_accepted(self):
-        from oml_mcp.materializer import _verify_controlled_scope
-
-        (self.root / "librpa.in").write_text(
-            "task = g0w0\ninput_dir = .\nnfreq = 16\n", encoding="utf-8"
-        )
-
-        class Plan:
-            route = "periodic_gw_aims"
-            options = {"system_type": "solid", "soc": False}
-
-        _verify_controlled_scope(self.root, Plan())
-
-    def test_an_aims_bundle_cannot_run_an_abacus_route(self):
-        from oml_mcp.errors import OMLError
-        from oml_mcp.materializer import _verify_aims_scope
-
-        class Plan:
-            route = "periodic_gw"
-            options = {"system_type": "solid", "soc": False}
-
-        with self.assertRaises(OMLError) as caught:
-            _verify_aims_scope(self.root, Plan())
-        self.assertIn("FHI-aims bundle", str(caught.exception))
 
 
 AIMS_COMPLETE_OUTPUTS = (

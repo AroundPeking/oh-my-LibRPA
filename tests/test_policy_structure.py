@@ -1,6 +1,5 @@
 import unittest
 
-from oml_mcp.loop_adapter import read_case_scf_grid, read_case_shrink_threshold
 from oml_mcp.policy_gates import (
     FAIL,
     GATE_IMPLEMENTATIONS,
@@ -12,13 +11,6 @@ from oml_mcp.policy_gates import (
     check_kpoint_standard,
     check_shrink_standard,
 )
-from oml_mcp.policies import (
-    EffectiveDefinition,
-    PolicyError,
-    load_policies,
-    merge_layers,
-    policy_ids,
-)
 from oml_mcp.preflight import preflight
 from oml_mcp.references import (
     ReferenceError,
@@ -27,47 +19,6 @@ from oml_mcp.references import (
     replay_reference,
     verdict,
 )
-
-
-class PolicyRegistryTest(unittest.TestCase):
-    def test_loads_the_production_policies(self):
-        policies = load_policies()
-        self.assertEqual(
-            policy_ids(policies),
-            ("abfs_contract", "basis_identity", "basis_source", "kpoint_standard", "shrink_standard"),
-        )
-        for policy in policies:
-            self.assertEqual(policy.on_violation, "fail_closed")
-
-    def test_every_policy_is_enforced_by_a_gate(self):
-        for policy in load_policies():
-            with self.subTest(policy=policy.id):
-                self.assertIn(policy.enforcement_id, GATE_IMPLEMENTATIONS)
-
-    def test_sources_are_dated(self):
-        for policy in load_policies():
-            for source in policy.sources:
-                self.assertRegex(source["accessed"], r"^\d{4}-\d{2}-\d{2}$")
-
-
-class EffectiveDefinitionTest(unittest.TestCase):
-    def test_layers_are_recorded_in_order(self):
-        definition = merge_layers(
-            ("case", {"nfreq": 8, "nbands": 26}),
-            ("seed", {"nfreq": 24}),
-            ("policy", {"scf_kgrid": [8, 8, 8]}),
-        )
-        self.assertEqual(definition.values["nfreq"], 24)
-        self.assertEqual(definition.provenance["nfreq"], ("case", "seed"))
-        self.assertEqual(definition.provenance["scf_kgrid"], ("policy",))
-        self.assertEqual(definition.provenance["nbands"], ("case",))
-
-    def test_with_layer_appends_provenance(self):
-        definition = EffectiveDefinition(values={}, provenance={})
-        definition = definition.with_layer("seed", {"nfreq": 24})
-        definition = definition.with_layer("retry", {"nfreq": 16})
-        self.assertEqual(definition.values["nfreq"], 16)
-        self.assertEqual(definition.provenance["nfreq"], ("seed", "retry"))
 
 
 class PolicyGatesTest(unittest.TestCase):
@@ -173,43 +124,6 @@ class ReferenceVerdictTest(unittest.TestCase):
     def test_invalid_reference_is_rejected(self):
         with self.assertRaises(ReferenceError):
             physical_reference(6.0, source="x", scope="y", status="regression")
-
-
-class CaseGridTest(unittest.TestCase):
-    def test_reads_a_gamma_grid(self):
-        import pathlib
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = pathlib.Path(tmpdir)
-            (root / "KPT_scf").write_text("K_POINTS\n0\nGamma\n8 8 8 0 0 0\n", encoding="utf-8")
-            self.assertEqual(read_case_scf_grid(root), [8, 8, 8])
-
-    def test_line_mode_has_no_grid(self):
-        import pathlib
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = pathlib.Path(tmpdir)
-            (root / "KPT_scf").write_text(
-                "K_POINTS\n2\nLine\n0 0 0 10\n0.5 0 0 10\n", encoding="utf-8"
-            )
-            self.assertIsNone(read_case_scf_grid(root))
-
-    def test_reads_the_case_shrink_threshold(self):
-        import pathlib
-        import tempfile
-
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = pathlib.Path(tmpdir)
-            (root / "INPUT_scf").write_text(
-                "INPUT_PARAMETERS\nshrink_abfs_pca_thr 1e-4\n", encoding="utf-8"
-            )
-            self.assertEqual(read_case_shrink_threshold(root), 1e-4)
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = pathlib.Path(tmpdir)
-            (root / "INPUT_scf").write_text("INPUT_PARAMETERS\n", encoding="utf-8")
-            self.assertIsNone(read_case_shrink_threshold(root))
 
 
 class PreflightTest(unittest.TestCase):

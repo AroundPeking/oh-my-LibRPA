@@ -3,7 +3,6 @@ import unittest
 
 from oml_mcp.parameter_knowledge import lookup
 from oml_mcp.parameter_prescriptions import load_prescription
-from oml_mcp.review import PRODUCTION_DEFAULTS
 
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -76,16 +75,6 @@ class DefaultsConsistencyTest(unittest.TestCase):
         self.assertEqual(value(librpa, "use_symmetry_gw"), "t")
         self.assertEqual(value(librpa, "replace_w_head"), "t")
         self.assertEqual(float(value(librpa, "minimax_regulation")), 1e-12)
-
-    def test_review_defaults_match(self):
-        self.assertEqual(PRODUCTION_DEFAULTS["nfreq"], 16)
-        self.assertEqual(PRODUCTION_DEFAULTS["n_params_anacon"], -1)
-        self.assertIs(PRODUCTION_DEFAULTS["use_qpe_adaptive_damp"], True)
-        self.assertEqual(PRODUCTION_DEFAULTS["libri_exx_threshold_V"], 1e-2)
-        self.assertEqual(PRODUCTION_DEFAULTS["shrink_abfs_pca_thr"], 1e-4)
-        self.assertEqual(PRODUCTION_DEFAULTS["scf_kgrid"], [8, 8, 8])
-        self.assertIs(PRODUCTION_DEFAULTS["use_fullcoul_exx"], True)
-        self.assertEqual(PRODUCTION_DEFAULTS["minimax_regulation"], 1e-12)
 
     def test_knowledge_defaults_match(self):
         self.assertEqual(lookup("nfreq")["parameter"]["default"], 16)

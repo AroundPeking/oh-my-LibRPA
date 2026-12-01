@@ -380,16 +380,6 @@ class CompatibilityProfileTest(unittest.TestCase):
                 "comparison_sha256": "472582f1dcc359c9d1177e3f161f7405247998a4baac781b35b1312604d95815",
             },
         )
-        evidence_path = (
-            pathlib.Path(__file__).resolve().parents[1]
-            / "benchmarks"
-            / "live"
-            / "fisherd-periodic-3d-gw-symmetry-fullq-2026-09-06.json"
-        )
-        self.assertEqual(
-            hashlib.sha256(evidence_path.read_bytes()).hexdigest(),
-            evidence["comparison_sha256"],
-        )
         route = profile["capabilities"]["periodic_3d_gw"]
         self.assertEqual(route["status"], "EXPERIMENTAL")
         self.assertEqual(route["admission_level"], "L3")

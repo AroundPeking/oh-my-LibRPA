@@ -1,3 +1,10 @@
+"""Route and system-family parameter prescriptions.
+
+Only the loader is kept (``load_prescription``, ``list_system_families``): the
+``apply`` / ``tune`` / ``propose`` half belonged to the retired evolution loop
+(2026-12-01) and now lives in the git history.
+"""
+
 from __future__ import annotations
 
 import json
@@ -6,18 +13,25 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any
 
-from .evolution import (
-    ROUTE_MUTATION_AXES,
-    CandidateProposal,
-    EvolutionBudget,
-    EvolutionError,
-    EvolutionUsage,
-    propose_candidate,
-)
-from .material_class import MATERIAL_CLASS_NAMES, MaterialClassError
-
-
 PRESCRIPTION_SCHEMA = "oml.parameter-prescription.v1"
+PACKAGED_PRESCRIPTION_ROOT = Path(__file__).with_name("parameter_prescriptions")
+
+# Parameter names a prescription may set per route (ROUTE_MUTATION_AXES of the
+# retired evolution module, copied verbatim). The packaged JSON files hold the values.
+ROUTE_RULE_AXES: dict[str, frozenset[str]] = {
+    "periodic_3d_gw": frozenset(
+        {"nfreq", "nbands", "screening_kgrid", "scf_kgrid", "nscf_kgrid", "nao_family", "abfs_family",
+         "shrink_threshold", "exx_cs_inv_thr", "basis_family", "scf_thr", "scf_nmax"}
+    ),
+    "strict_2d_gw": frozenset(
+        {"nfreq", "nbands", "in_plane_kgrid", "scf_kgrid", "nscf_kgrid", "vacuum", "ewald_precision"}
+    ),
+    "molecular_delta_st_rpa": frozenset({"box_size", "nfreq", "grid_cutoff", "pca_threshold", "occupied_basis"}),
+    "solid_delta_st_rpa": frozenset({"grid_cutoff", "nfreq", "pca_threshold", "coulomb_metric", "kq_sampling"}),
+    "strict_2d_sos_rpa": frozenset({"in_plane_kgrid", "scf_kgrid", "nscf_kgrid", "vacuum"}),
+}
+
+
 PACKAGED_PRESCRIPTION_ROOT = Path(__file__).with_name("parameter_prescriptions")
 
 
@@ -37,28 +51,6 @@ SYSTEM_FAMILIES: dict[str, str] = {
     "wide_gap_oxide_gw": "Closed-shell ionic wide-gap oxide (MgO).",
     "soc_semiconductor_gw": "Zinc-blende semiconductor with spin-orbit coupling (GaAs).",
     "isolated_molecule_rpa": "Isolated molecule in a box (H2O, H2, Li atom), molecular RPA/G0W0.",
-}
-
-# Which family each fast benchmark case belongs to. Used to pick the right
-# prescription automatically from a case id.
-CASE_ID_TO_FAMILY: dict[str, tuple[str, str]] = {
-    "bn-3d-sym-shrink-g0w0": ("periodic_3d_gw", "bulk_bn_gw"),
-    "bn-3d-shrink-g0w0": ("periodic_3d_gw", "bulk_bn_gw"),
-    "bn-3d-headwing-g0w0": ("periodic_3d_gw", "bulk_bn_gw"),
-    "bn-3d-soc-g0w0": ("periodic_3d_gw", "bulk_bn_soc_gw"),
-    "bn-3d-headwing-shrink-soc-g0w0": ("periodic_3d_gw", "bulk_bn_soc_gw"),
-    "mno2-nspin2-shrink-wing-g0w0": ("periodic_3d_gw", "transition_metal_oxide_gw"),
-    "si-3d-aims-g0w0": ("periodic_3d_gw", "simple_semiconductor_gw"),
-    "si-band-aims-g0w0": ("periodic_3d_gw", "simple_semiconductor_gw"),
-    "gaas-3d-soc-wing-aims-g0w0": ("periodic_3d_gw", "soc_semiconductor_gw"),
-    "mgo-3d-aims-g0w0": ("periodic_3d_gw", "wide_gap_oxide_gw"),
-    "h2o-molecule-rpa": ("molecular_delta_st_rpa", "isolated_molecule_rpa"),
-    "h2o-molecule-aims-g0w0": ("molecular_delta_st_rpa", "isolated_molecule_rpa"),
-    "h2-molecule-aims-g0w0": ("molecular_delta_st_rpa", "isolated_molecule_rpa"),
-    "li-atom-aims-g0w0": ("molecular_delta_st_rpa", "isolated_molecule_rpa"),
-    "mos2-strict2d-sos-rpa-qavg": ("strict_2d_sos_rpa", "default"),
-    "bn-k222-sym-v1-shrink-head-g0w0": ("periodic_3d_gw", "bulk_bn_gw"),
-    "si-solid-delta-st-rpa": ("solid_delta_st_rpa", "default"),
 }
 
 
@@ -147,6 +139,7 @@ def _validate_parameter_rule(name: str, raw: Any) -> ParameterRule:
     )
 
 
+
 def _validate_prescription(value: dict[str, Any]) -> None:
     if value.get("schema") != PRESCRIPTION_SCHEMA:
         raise ParameterPrescriptionError(
@@ -155,22 +148,18 @@ def _validate_prescription(value: dict[str, Any]) -> None:
     route_id = value.get("route_id")
     if not isinstance(route_id, str) or not route_id:
         raise ParameterPrescriptionError("prescription route_id must be a non-empty string")
-    if route_id not in ROUTE_MUTATION_AXES:
+    if route_id not in ROUTE_RULE_AXES:
         raise ParameterPrescriptionError(
-            f"route is not registered for controlled evolution: {route_id}"
+            f"route has no prescription: {route_id}"
         )
     material_class = value.get("material_class")
     if not isinstance(material_class, str) or not material_class:
         raise ParameterPrescriptionError(
             "prescription material_class must be a non-empty string"
         )
-    if (
-        material_class != "default"
-        and material_class not in MATERIAL_CLASS_NAMES
-        and material_class not in SYSTEM_FAMILIES
-    ):
+    if material_class != "default" and material_class not in SYSTEM_FAMILIES:
         raise ParameterPrescriptionError(
-            f"prescription material_class is not a registered material class or system family: "
+            f"prescription material_class is not a registered system family: "
             f"{material_class}"
         )
     parameters = value.get("parameters")
@@ -178,10 +167,11 @@ def _validate_prescription(value: dict[str, Any]) -> None:
         raise ParameterPrescriptionError("prescription parameters must be a non-empty object")
     for name, raw in parameters.items():
         rule = _validate_parameter_rule(name, raw)
-        if rule.name not in ROUTE_MUTATION_AXES[route_id]:
+        if rule.name not in ROUTE_RULE_AXES[route_id]:
             raise ParameterPrescriptionError(
-                f"prescription parameter {name} is not a registered mutation axis for {route_id}"
+                f"prescription parameter {name} is not a prescribed parameter of {route_id}"
             )
+
 
 
 def _prescription_path(route_id: str, material_class: str) -> Path:
@@ -195,15 +185,11 @@ def _find_entries(route_id: str, material_class: str) -> list[dict[str, Any]]:
     the route's 'default' entry, following the 'extends' pointer so a material
     entry can extend the route baseline. Returns entries most-specific-first.
     """
-    if route_id not in ROUTE_MUTATION_AXES:
+    if route_id not in ROUTE_RULE_AXES:
         raise ParameterPrescriptionError(
-            f"route is not registered for controlled evolution: {route_id}"
+            f"route has no prescription: {route_id}"
         )
-    if (
-        material_class != "default"
-        and material_class not in MATERIAL_CLASS_NAMES
-        and material_class not in SYSTEM_FAMILIES
-    ):
+    if material_class != "default" and material_class not in SYSTEM_FAMILIES:
         raise ParameterPrescriptionError(
             f"no prescription for route {route_id}, material_class {material_class}"
         )
@@ -261,145 +247,6 @@ def load_prescription(route_id: str, material_class: str = "default") -> Paramet
         extends=chain[0].get("extends"),
     )
 
-
-def _rule_value(rule: ParameterRule, value: Any) -> Any:
-    return rule.default if value is None else value
-
-
-def _is_number(value: Any) -> bool:
-    return isinstance(value, (int, float)) and not isinstance(value, bool)
-
-
-def _within_range(rule: ParameterRule, value: Any) -> bool:
-    """Whether ``value`` satisfies the rule's allowed_range.
-
-    Three shapes are supported:
-      * numeric bounds: ``[lo, hi]`` with scalar value;
-      * component-wise bounds: ``[[lo...], [hi...]]`` with a same-length list value
-        (e.g. a k-mesh ``[1,1,1] .. [8,8,8]``);
-      * an explicit enum of allowed values (e.g. a basis family name).
-    """
-    allowed = rule.allowed_range
-    if len(allowed) == 2:
-        lo, hi = allowed
-        if _is_number(lo) and _is_number(hi):
-            return _is_number(value) and lo <= value <= hi
-        if (
-            isinstance(lo, list)
-            and isinstance(hi, list)
-            and len(lo) == len(hi)
-            and all(_is_number(item) for item in lo)
-            and all(_is_number(item) for item in hi)
-            and isinstance(value, list)
-            and len(value) == len(lo)
-            and all(_is_number(item) for item in value)
-        ):
-            return all(
-                low <= item <= high for item, low, high in zip(value, lo, hi)
-            )
-    return value in allowed
-
-
-def _validate_value(rule: ParameterRule, value: Any) -> None:
-    if value is None:
-        return
-    if not _within_range(rule, value):
-        raise ParameterPrescriptionError(
-            f"value for {rule.name} is outside the allowed range "
-            f"{list(rule.allowed_range)}: {value!r}"
-        )
-
-
-def apply_prescription(
-    route_id: str,
-    material_class: str,
-    *,
-    definition: dict[str, object] | None = None,
-) -> dict[str, Any]:
-    """Return the prescription defaults for (route_id, material_class).
-
-    If ``definition`` is given, each prescription rule is applied to it as an
-    ``exx_cs_inv_thr``/``nbands``-style input override and the resulting definition
-    is returned. This does NOT submit anything: it is a proposal-only helper.
-    """
-    prescription = load_prescription(route_id, material_class)
-    if definition is None:
-        return prescription.to_dict()
-    if not isinstance(definition, dict):
-        raise ParameterPrescriptionError("definition must be an object")
-    result = dict(definition)
-    applied: dict[str, Any] = {}
-    for name, rule in prescription.parameters.items():
-        # Only fill a parameter the definition does not already carry: the
-        # candidate definition (case-pinned values plus the one mutated axis)
-        # always wins over the prescription baseline, or an evolution round
-        # would silently run the prescription defaults instead of the
-        # proposed definition.
-        if rule.target is None or name in result:
-            continue
-        value = rule.target
-        _validate_value(rule, value)
-        result[name] = value
-        applied[name] = value
-    return {"prescription": prescription.to_dict(), "definition": result, "applied": applied}
-
-
 def list_system_families() -> tuple[str, ...]:
     """Return every registered system family used for parameter selection."""
     return tuple(SYSTEM_FAMILIES)
-
-
-def resolve_prescription_keys(case_id: str) -> tuple[str, str] | None:
-    """Map a fast-benchmark case id onto its (route, system_family) prescription key.
-
-    Returns ``None`` when the case is not classified into a family, so callers
-    can fall back to the route default instead of guessing.
-    """
-    mapped = CASE_ID_TO_FAMILY.get(case_id)
-    if mapped is None:
-        return None
-    return mapped
-
-
-def _default_budget() -> EvolutionBudget:
-    return EvolutionBudget(
-        max_candidates=4,
-        cpu_hours=24.0,
-        wall_seconds=86400,
-        disk_bytes=10_000_000_000,
-    )
-
-
-def tune_parameter(
-    *,
-    route_id: str,
-    material_class: str,
-    baseline: dict[str, object],
-    axis: str,
-    value: Any,
-    budget: EvolutionBudget | None = None,
-    usage: EvolutionUsage | None = None,
-) -> CandidateProposal:
-    """Propose a one-axis parameter change for a (route_id, material_class) pair.
-
-    This reuses ``evolution.propose_candidate``'s controlled one-axis mutation
-    semantics, so the candidate is proposal-only (never auto-submitted). The
-    prescribed allowed range for ``axis`` is enforced before the proposal is made.
-    """
-    prescription = load_prescription(route_id, material_class)
-    rule = prescription.parameters.get(axis)
-    if rule is None:
-        raise ParameterPrescriptionError(
-            f"axis {axis} is not prescribed for route {route_id}, material_class {material_class}"
-        )
-    _validate_value(rule, value)
-    candidate = dict(baseline)
-    candidate[axis] = value
-    return propose_candidate(
-        route_id=route_id,
-        baseline=baseline,
-        candidate=candidate,
-        existing_definition_digests=frozenset(),
-        budget=budget or _default_budget(),
-        usage=usage or EvolutionUsage(),
-    )

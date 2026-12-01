@@ -14,7 +14,6 @@ from oml_mcp.known_issues import (
 from oml_mcp.parameter_prescriptions import (
     ParameterPrescriptionError,
     load_prescription,
-    tune_parameter,
 )
 from tests.test_stage_inspection import command_completed, write_coulomb_block
 

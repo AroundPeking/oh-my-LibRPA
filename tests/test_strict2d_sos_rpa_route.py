@@ -8,13 +8,7 @@ from oml_mcp.profiles import ProfileError, list_profiles, load_profile
 from oml_mcp.planner import PlanError, plan_case
 from oml_mcp.server import build_server
 from oml_mcp.validators import validate_case
-from oml_mcp.evolution import ROUTE_MUTATION_AXES
 from tests import test_validators
-from oml_mcp.admission_manifest import (
-    AdmissionManifestError,
-    load_admission_manifest,
-    validate_admission_manifest,
-)
 
 
 PROFILE_ID = "abacus-librpa-2026-09-02-strict2d-sos-rpa-v1"
@@ -176,12 +170,6 @@ class Strict2dSosRpaProfileTest(unittest.TestCase):
             path.write_text(json.dumps(profile), encoding="utf-8")
             with self.assertRaisesRegex(ProfileError, "qavg input"):
                 load_profile(path)
-
-    def test_controlled_evolution_keeps_nfreq_fixed_and_only_scans_physical_2d_axes(self):
-        self.assertEqual(
-            ROUTE_MUTATION_AXES["strict_2d_sos_rpa"],
-            frozenset({"in_plane_kgrid", "scf_kgrid", "nscf_kgrid", "vacuum"}),
-        )
 
     def test_packaged_profile_matches_repository_audit_copy(self):
         root = pathlib.Path(__file__).resolve().parents[1]
@@ -539,138 +527,6 @@ class Strict2dSosRpaProfileTest(unittest.TestCase):
         self.assertEqual(empty_gate.status, "FAIL")
         self.assertEqual(present_gate.status, "PASS")
         self.assertTrue(present.accepted, present.to_dict())
-
-    def test_admission_manifest_records_four_validated_meshes_and_nohw_controls(self):
-        manifest = load_admission_manifest(manifest_id=MANIFEST_ID)
-        gates = {
-            gate
-            for level in manifest["levels"]
-            for case in level["cases"]
-            for gate in case["gates"]
-        }
-
-        self.assertEqual(manifest["profile_id"], PROFILE_ID)
-        self.assertEqual(manifest["host"]["partition"], "normal")
-        self.assertEqual(manifest["host"]["remote_root"], "/work1/ghj/strict2d_rpa_validation_20260901")
-        self.assertEqual(manifest["route"]["route_id"], "strict_2d_sos_rpa")
-        self.assertEqual(manifest["route"]["status"], "TESTABLE")
-        self.assertEqual(
-            {case["mesh"] for case in manifest["validated_cases"]},
-            {8, 10, 12, 16},
-        )
-        self.assertTrue(all(case["status"] == "PASS" for case in manifest["validated_cases"]))
-        self.assertEqual(
-            {case["mesh"] for case in manifest["validation_controls"]},
-            {8, 10, 12, 16},
-        )
-        self.assertTrue(
-            all(
-                case["route"] == "diagnostic_no_headwing"
-                and case["physical_route"] is False
-                and case["status"] == "PASS_FINITE_Q_CONTROL_RAW_GAMMA_COMPLEX"
-                for case in manifest["validation_controls"]
-            )
-        )
-        self.assertFalse(manifest["k_mesh_claim"]["convergence_exponent_established"])
-        self.assertFalse(manifest["k_mesh_claim"]["asymptotic_fit_stable"])
-        self.assertEqual(manifest["k_mesh_claim"]["mesh_count"], 4)
-        self.assertEqual(manifest["k_mesh_claim"]["observed_free_power"], 2.642)
-        self.assertLess(manifest["k_mesh_claim"]["fixed_n_minus_3_rms_millihartree"], 0.5)
-        self.assertTrue(
-            {
-                "source_tests_pass",
-                "producer_complete",
-                "duplicate_job_check",
-                "partition_normal",
-                "work_paths_under_work1",
-                "mpi_world_size_4",
-                "qavg_weight_sum",
-                "finite_energies",
-                "negligible_imaginary_energy",
-                "qsum_matches_total",
-                "lu_info_zero",
-                "mpi_singleton_consistency",
-                "k_mesh_validation_scope",
-            }.issubset(gates)
-        )
-
-    def test_packaged_manifest_matches_repository_audit_copy(self):
-        root = pathlib.Path(__file__).resolve().parents[1]
-        name = f"{MANIFEST_ID}.json"
-        repository = json.loads((root / "admission" / name).read_text(encoding="utf-8"))
-        packaged = json.loads(
-            (root / "oml_mcp" / "admission_manifests" / name).read_text(encoding="utf-8")
-        )
-
-        self.assertEqual(packaged, repository)
-
-    def test_admission_manifest_rejects_debug_or_an_asymptotic_convergence_claim(self):
-        manifest = load_admission_manifest(manifest_id=MANIFEST_ID)
-        manifest["host"]["partition"] = "debug"
-        with self.assertRaisesRegex(AdmissionManifestError, "normal"):
-            validate_admission_manifest(manifest)
-
-        manifest = load_admission_manifest(manifest_id=MANIFEST_ID)
-        manifest["k_mesh_claim"]["convergence_exponent_established"] = True
-        with self.assertRaisesRegex(AdmissionManifestError, "convergence"):
-            validate_admission_manifest(manifest)
-
-    def test_admission_manifest_rejects_remote_receipt_drift(self):
-        manifest = load_admission_manifest(manifest_id=MANIFEST_ID)
-        manifest["validated_cases"][0]["validation_sha256"] = "0" * 64
-
-        with self.assertRaisesRegex(AdmissionManifestError, "immutable remote receipt"):
-            validate_admission_manifest(manifest)
-
-
-class Strict2dSosRpaServerTest(unittest.IsolatedAsyncioTestCase):
-    async def test_mcp_plan_and_validate_expose_the_registered_route(self):
-        server = build_server()
-        with tempfile.TemporaryDirectory() as tmpdir:
-            root = pathlib.Path(tmpdir)
-            Strict2dSosRpaProfileTest.make_case(root)
-            planned = await server.call_tool(
-                "plan_case",
-                {
-                    "path": str(root),
-                    "task": "rpa",
-                    "system_type": "2d",
-                    "response_method": "sos",
-                    "headwing": True,
-                    "use_symmetry": True,
-                    "profile_id": PROFILE_ID,
-                },
-            )
-            validated = await server.call_tool(
-                "validate_case",
-                {
-                    "path": str(root),
-                    "task": "rpa",
-                    "system_type": "2d",
-                    "response_method": "sos",
-                    "headwing": True,
-                    "use_symmetry": True,
-                    "profile_id": PROFILE_ID,
-                    "stage": "input",
-                },
-            )
-
-        self.assertFalse(planned.is_error, planned.content)
-        self.assertEqual(planned.structured_content["route"], "strict_2d_sos_rpa")
-        self.assertFalse(validated.is_error, validated.content)
-        self.assertTrue(validated.structured_content["accepted"], validated.structured_content)
-
-    async def test_mcp_inspects_the_registered_df_dcu_admission_manifest(self):
-        server = build_server()
-        result = await server.call_tool(
-            "inspect_admission_manifest",
-            {"manifest_id": MANIFEST_ID},
-        )
-
-        self.assertFalse(result.is_error, result.content)
-        self.assertEqual(result.structured_content["manifest_id"], MANIFEST_ID)
-        self.assertEqual(result.structured_content["route"]["route_id"], "strict_2d_sos_rpa")
-
 
 if __name__ == "__main__":
     unittest.main()
