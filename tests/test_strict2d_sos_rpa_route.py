@@ -201,7 +201,7 @@ class Strict2dSosRpaProfileTest(unittest.TestCase):
     def test_user_facing_rpa_guidance_names_the_strict2d_replay_exception(self):
         root = pathlib.Path(__file__).resolve().parents[1]
         texts = [
-            (root / "skills" / "abacus-librpa-rpa" / "SKILL.md").read_text(encoding="utf-8"),
+            (root / "skills" / "rpa-total" / "SKILL.md").read_text(encoding="utf-8"),
             (root / "skills" / "abacus-librpa-version-guard" / "SKILL.md").read_text(encoding="utf-8"),
             (root / "skills" / "oh-my-librpa" / "references" / "rpa-route.md").read_text(encoding="utf-8"),
         ]
@@ -220,7 +220,7 @@ class Strict2dSosRpaProfileTest(unittest.TestCase):
     def test_current_protocol_guidance_keeps_historical_replays_unchanged(self):
         root = pathlib.Path(__file__).resolve().parents[1]
         texts = [
-            (root / "skills" / "abacus-librpa-rpa" / "SKILL.md").read_text(encoding="utf-8"),
+            (root / "skills" / "rpa-total" / "SKILL.md").read_text(encoding="utf-8"),
             (root / "skills" / "abacus-librpa-version-guard" / "SKILL.md").read_text(encoding="utf-8"),
             (root / "skills" / "oh-my-librpa" / "references" / "rpa-route.md").read_text(encoding="utf-8"),
         ]

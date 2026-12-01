@@ -1,6 +1,6 @@
 ---
 name: abacus-pp-pbe-head-screening
-description: Sub-route of `oh-my-librpa` (load that entry first). Use when selecting GTH, SG15, or PseudoDojo pseudopotentials and matched TZDP orbitals for ABACUS plus LibRPA, auditing SIAB_INPUT and effective basis-generation parameters, or comparing PBE bands and FHI-aims all-electron response, including strict-2D materials.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use when selecting GTH, SG15, or PseudoDojo pseudopotentials and matched TZDP orbitals for ABACUS plus LibRPA, auditing SIAB_INPUT and effective basis-generation parameters, or comparing PBE bands and FHI-aims all-electron response, including strict-2D materials.
 ---
 
 # PBE 与全电子 head 联合筛选赝势

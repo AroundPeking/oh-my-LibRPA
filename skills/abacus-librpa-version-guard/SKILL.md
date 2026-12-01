@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-version-guard
-description: Sub-route of `oh-my-librpa` (load that entry first). Use before executing or interpreting an ABACUS+LibRPA calculation, to pin and record its versions (branch or commit, by default the latest master_ghj; executable SHA-256; reader contract) and to tell a reproduction on a recorded OML profile from current work.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use before executing or interpreting an ABACUS+LibRPA calculation, to pin and record its versions (branch or commit, by default the latest master_ghj; executable SHA-256; reader contract) and to tell a reproduction on a recorded OML profile from current work.
 ---
 
 # ABACUS+LibRPA Version Guard

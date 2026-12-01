@@ -8,11 +8,8 @@ ACTIVE_ROOTS = (
     ROOT / "templates",
     ROOT / "rules",
     ROOT / "scripts",
-    ROOT / "skills" / "abacus-librpa-gw",
-    ROOT / "skills" / "oh-my-librpa",
-    ROOT / "skills" / "oh-my-librpa-fhi-aims-g0w0-band",
+    ROOT / "skills",
     ROOT / "docs" / "guide",
-    ROOT / "examples",
 )
 TEXT_SUFFIXES = frozenset({"", ".md", ".template", ".in", ".sh", ".yml", ".yaml"})
 

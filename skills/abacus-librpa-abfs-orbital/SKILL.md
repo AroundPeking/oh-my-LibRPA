@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-abfs-orbital
-description: Sub-route of `oh-my-librpa` (load that entry first). Use only for auxiliary-basis files (ABFS_ORBITAL) — where to get .abfs files, how to write ABFS_ORBITAL entries in STRU, how to build, source, validate or document auxiliary bases, or when the user teaches a new ABFS_ORBITAL recipe to save for reuse.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use only for auxiliary-basis files (ABFS_ORBITAL) — where to get .abfs files, how to write ABFS_ORBITAL entries in STRU, how to build, source, validate or document auxiliary bases, or when the user teaches a new ABFS_ORBITAL recipe to save for reuse.
 ---
 
 # ABACUS + LibRPA ABFS_ORBITAL

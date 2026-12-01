@@ -11,7 +11,7 @@ class SosRpaGuidanceTest(unittest.TestCase):
             root / "README.md",
             root / "docs" / "guide" / "installation.md",
             root / "docs" / "live-benchmarks" / "2026-09-02-df-dcu-strict2d-sos-rpa.md",
-            root / "skills" / "abacus-librpa-rpa" / "SKILL.md",
+            root / "skills" / "rpa-total" / "SKILL.md",
             root / "skills" / "abacus-librpa-version-guard" / "SKILL.md",
             root / "skills" / "oh-my-librpa" / "references" / "rpa-route.md",
         )

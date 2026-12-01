@@ -1,6 +1,6 @@
 ---
 name: oh-my-librpa
-description: ENTRY skill for OML and all ABACUS/FHI-aims + LibRPA work — load FIRST, every turn, when the user says oml/OML/oh-my-librpa; asks to run, prepare, submit, check, debug or plot a GW, G0W0, QSGW, RPA, EXX or BSE calculation (能带, 对称性, shrink, 基组, 赝势, 辅助基, master_ghj); to develop, fix or follow OML (按 oml 跑); or continues it (继续, 跑X吧, 能带看看). Reload it after any context compaction. abacus-*, oh-my-librpa-*, gw-toolchain and fhi-aims-build are its sub-routes, never loaded alone.
+description: ENTRY skill for OML and all ABACUS/FHI-aims + LibRPA work — load FIRST, every turn, when the user says oml/OML/oh-my-librpa; asks to run, prepare, submit, check, debug or plot a GW, G0W0, QSGW, RPA, EXX or BSE calculation (能带, 对称性, shrink, 基组, 赝势, 辅助基, master_ghj, 超胞, 金属); to develop, fix or follow OML (按 oml 跑); or continues it (继续, 跑X吧, 能带看看). Reload after any compaction. gw-*, rpa-*, bse are its route leaves; abacus-*, librpa-*, gw-toolchain, fhi-aims-build are tools. Never load one alone.
 ---
 
 # Oh-My-LibRPA Stable Workflow
@@ -56,9 +56,8 @@ only after all six gates.
    it. Never pick a pseudopotential family for the user — list the sets and ask.
 6. No submission before the static checks pass; record executable paths, hashes,
    source revisions, scheduler resources and the duplicate-job check.
-7. Spectra, exciton binding energies, envelope densities: choose route A
-   (in-ABACUS `ESolver_BSE`) or B (standalone `LibBSE`) before writing any input
-   — different sidecars, different stage 3.
+7. Exciton spectra, binding energies, envelope densities: the `bse` leaf; route A
+   or B is decided before any input.
 8. Basis comes from the LibRPA materials database before any GW/RPA (Gate 2); an
    accepted result is archived with `librpa-database-intake`.
 
@@ -106,25 +105,23 @@ request without approval of that action.
 
 ## 6. Which leaf to add
 
-One leaf per request; the more specific row wins (strict-2D takes
-`abacus-librpa-strict2d-ewald-headwing`, not `abacus-librpa-gw`).
+One leaf per request, chosen by this tree. Producer code is not a level: ABACUS and
+FHI-aims differ only in the DFT stage (`references/producer-*.md`); after the output
+files `references/librpa-shared.md` is the same.
 
 | Request | Leaf |
 |---|---|
-| GW/G0W0 band, solid or molecule | `abacus-librpa-gw` |
-| GW on isolated 2D | `abacus-librpa-strict2d-ewald-headwing` (add `-direct-coulomb` when the auxiliary Coulomb matrix is indefinite or cutoff-sensitive) |
-| RPA total energy | `abacus-librpa-rpa` (+ `abacus-delta-st-{solid,molecular}-convergence`, `-efficient-production`) |
+| GW, isolated atom or molecule | `gw-atom-molecule` |
+| GW, supercell (sparse k): 3D / 2D | `gw-supercell-3d` / `gw-supercell-2d` |
+| GW, solid, PBE gap > 0: 3D / 2D | `gw-solid-insulator-3d` / `gw-solid-insulator-2d` |
+| GW, solid, PBE gap = 0 (metal): 3D / 2D | `gw-solid-metal-3d` / `gw-solid-metal-2d` |
+| RPA total energy | `rpa-total` |
+| RPA, Delta-Sternheimer: atom / molecule / solid | `rpa-delta-st-atom` / `-molecule` / `-solid` (+ `abacus-delta-st-efficient-production`) |
+| Excitons | `bse` |
 | A run already failed | `abacus-librpa-debug`; unconverged SCF `abacus-scf-convergence` |
 | PP/orbital choice, PBE-vs-aims head | `abacus-pp-pbe-head-screening`; `.abfs` `abacus-librpa-abfs-orbital`; `.orb` `siab-generate-orbitals` |
-| ABACUS input, reader-v1 handoff, bad producer output | `oh-my-librpa-abacus-librpa` |
-| FHI-aims producer | `oh-my-librpa-fhi-aims-g0w0-band`, `-qsgw`, `fhi-aims-build` |
-| Toolchain on a server | `gw-toolchain` |
-| MPI/OpenMP/MKL layout | `librpa-openmp-mkl-threading` |
-| Recorded OML profile | `abacus-librpa-version-guard` |
-| Archive an accepted result | `librpa-database-intake` |
-| LibRPA pull request | `librpa-pr-review` |
-| MCP harness test | `oh-my-librpa-mcp-test` (explicit request only) |
-
+| Server toolchain; MPI/OpenMP/MKL layout | `gw-toolchain`, `fhi-aims-build`; `librpa-openmp-mkl-threading` |
+| Profile records; archive a result; LibRPA PR | `abacus-librpa-version-guard`; `librpa-database-intake`; `librpa-pr-review` |
 ## 7. The OML block
 
 A RUN delivery ends with an `OML compliance` block: skills in context, case
@@ -135,9 +132,9 @@ unpassed gate is written as unpassed. Field-by-field template:
 
 ## References
 
-`run-protocol.md` (long form of §4/§5, metals, velocity, spin/SOC) ·
-`gw-route.md` (band-path energy frame) · `rpa-route.md` · `bse-route.md` +
-`bse-plotting.md` · `delta-st-route.md` · `regression-route.md` ·
-`ws2-2d-qsgw-g0w0-hr.md` · `abfs-generation.md` · `pp-nao-abfs-library.md` ·
-`debug-route.md` · `server-profiles.md` · `abacus-merge-compat.md` ·
-cards under `rules/cards/`.
+Tree index: `producer-abacus.md` · `producer-fhi-aims.md` · `librpa-shared.md` ·
+`gw-branches.md` · `gw-librpa-in-preset.md` · `gw-required-checks.md` ·
+`gw-stage-success-and-plotting.md` · `gw-basis-source-and-order.md` —
+long form: `run-protocol.md` (gates, velocity, spin/SOC) · `gw-route.md` · `rpa-route.md` ·
+`bse-route.md` + `bse-plotting.md` · `delta-st-route.md` · `debug-route.md` ·
+`pp-nao-abfs-library.md` · `server-profiles.md` · cards under `rules/cards/`.

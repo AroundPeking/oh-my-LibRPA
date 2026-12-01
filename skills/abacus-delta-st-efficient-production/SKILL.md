@@ -1,6 +1,6 @@
 ---
 name: abacus-delta-st-efficient-production
-description: Sub-route of `oh-my-librpa` (load that entry first). Use when planning, submitting, or recovering molecular, atomic, or periodic-solid ABACUS Delta-Sternheimer jobs that must finish within a scheduler wall-time limit, especially after slow tails, load imbalance, or 24-hour timeouts.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use when planning, submitting, or recovering molecular, atomic, or periodic-solid ABACUS Delta-Sternheimer jobs that must finish within a scheduler wall-time limit, especially after slow tails, load imbalance, or 24-hour timeouts.
 ---
 
 # Efficient Delta-ST Production
@@ -12,7 +12,7 @@ description: Sub-route of `oh-my-librpa` (load that entry first). Use when plann
 
 Choose a physically equivalent parallel layout from measured equation throughput. Never submit a full molecule series or canonical-q array from node availability alone.
 
-Also use `research-hpc-orchestrator` for provenance and duplicate prevention. Use `abacus-delta-st-molecular-convergence` or `abacus-delta-st-solid-convergence` for the physical convergence protocol.
+Also use `research-hpc-orchestrator` for provenance and duplicate prevention. Use `rpa-delta-st-molecule` or `rpa-delta-st-solid` for the physical convergence protocol.
 
 ## Non-Negotiable Rules
 

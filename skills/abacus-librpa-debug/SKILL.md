@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-debug
-description: Sub-route of `oh-my-librpa` (load that entry first). Use when an ABACUS + LibRPA RPA/GW run has already failed or its outputs are inconsistent — parser or reader errors such as stod — to diagnose from logs and inputs.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use when an ABACUS + LibRPA RPA/GW run has already failed or its outputs are inconsistent — parser or reader errors such as stod — to diagnose from logs and inputs.
 ---
 
 # ABACUS + LibRPA Debug

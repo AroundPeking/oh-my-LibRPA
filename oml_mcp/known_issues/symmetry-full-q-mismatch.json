@@ -7,7 +7,7 @@
   "minimal_fix": "Keep nbands, k-meshes, shrink settings, thresholds, PP/NAO/ABFS files, and helper scripts identical between the two branches; patch only the symmetry-related keys and the stru_out-producing SCF stage. Verify stru_out comes from the same symmetry-enabled SCF and is present in the LibRPA working directory.",
   "validation": "Gate KS, EXX, GW, and the fundamental gap independently at the registered symmetry tolerance; a stable gap alone cannot accept the pair. A matching symmetry/full-q control (e.g. the BN 4x4x4 no-head/wing 8-q to 64-q control) should agree to 1e-5 eV.",
   "avoid": "Relaxing the symmetry gate, or reusing a full-q stru_out for a symmetry run (or vice versa) based on matching lattice constants and basis dimensions alone.",
-  "source": "abacus-librpa-strict2d-ewald-headwing; oh-my-librpa gw-route periodic symmetry lane; ~/.codex sessions on symmetry bug.",
+  "source": "gw-solid-insulator-2d/references/strict-2d-protocol.md; oh-my-librpa gw-route periodic symmetry lane; ~/.codex sessions on symmetry bug.",
   "confidence": "established",
   "gate_id": "stage.symmetry_fullq",
   "parameters": {"symmetry": "use_symmetry_exx/gw t with matched stru_out", "nbands": "== nbasis"}

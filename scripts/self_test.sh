@@ -53,11 +53,21 @@ fail_count=0
 
 for path in \
   "$workspace/skills/oh-my-librpa/SKILL.md" \
-  "$workspace/skills/oh-my-librpa-mcp-test/SKILL.md" \
-  "$workspace/skills/oh-my-librpa-abacus-librpa/SKILL.md" \
-  "$workspace/skills/oh-my-librpa-fhi-aims-qsgw/SKILL.md" \
-  "$workspace/skills/abacus-librpa-gw/SKILL.md" \
-  "$workspace/skills/abacus-librpa-rpa/SKILL.md" \
+  "$workspace/skills/gw-atom-molecule/SKILL.md" \
+  "$workspace/skills/gw-supercell-3d/SKILL.md" \
+  "$workspace/skills/gw-supercell-2d/SKILL.md" \
+  "$workspace/skills/gw-solid-insulator-3d/SKILL.md" \
+  "$workspace/skills/gw-solid-insulator-2d/SKILL.md" \
+  "$workspace/skills/gw-solid-metal-3d/SKILL.md" \
+  "$workspace/skills/gw-solid-metal-2d/SKILL.md" \
+  "$workspace/skills/rpa-total/SKILL.md" \
+  "$workspace/skills/rpa-delta-st-atom/SKILL.md" \
+  "$workspace/skills/rpa-delta-st-molecule/SKILL.md" \
+  "$workspace/skills/rpa-delta-st-solid/SKILL.md" \
+  "$workspace/skills/bse/SKILL.md" \
+  "$workspace/skills/oh-my-librpa/references/producer-abacus.md" \
+  "$workspace/skills/oh-my-librpa/references/producer-fhi-aims.md" \
+  "$workspace/skills/oh-my-librpa/references/librpa-shared.md" \
   "$workspace/skills/abacus-librpa-debug/SKILL.md" \
   "$installed_root/install.sh" \
   "$installed_root/update.sh" \
@@ -89,18 +99,10 @@ else
   fail 'stable router still forces established workflows through the experimental MCP'
 fi
 
-if grep -q 'FHI-aims writes on existing reviewed routes' "$workspace/skills/oh-my-librpa-mcp-test/SKILL.md" \
-  && grep -q 'nspin=1' "$workspace/skills/oh-my-librpa-mcp-test/SKILL.md" \
-  && grep -q 'Never bypass MCP' "$workspace/skills/oh-my-librpa-mcp-test/SKILL.md"; then
-  pass 'experimental MCP router is explicit and preserves its bounded execution scope'
+if grep -q 'Do not use `geometry.in`, `librpa.d/`, or `self_energy/` alone' "$workspace/skills/oh-my-librpa/references/fhi-aims-qsgw.md"; then
+  pass 'FHI-aims reference rejects weak ownership markers on their own'
 else
-  fail 'experimental MCP router does not preserve its opt-in bounded scope'
-fi
-
-if grep -q 'Do not use `geometry.in`, `librpa.d/`, or `self_energy/` alone' "$workspace/skills/oh-my-librpa-fhi-aims-qsgw/SKILL.md"; then
-  pass 'FHI-aims skill rejects weak ownership markers on their own'
-else
-  fail 'FHI-aims skill still accepts weak ownership markers without stronger evidence'
+  fail 'FHI-aims reference still accepts weak ownership markers without stronger evidence'
 fi
 
 if [[ -f "$installed_root/install-state.env" ]]; then

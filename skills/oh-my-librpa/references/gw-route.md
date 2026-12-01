@@ -7,8 +7,8 @@ Use this reference after `oh-my-librpa` has already classified the task as GW.
 Choose the workflow by system type:
 
 - `molecule` -> default short route `SCF -> LibRPA`
-- `solid` -> full route `SCF -> pyatb/DF -> NSCF -> preprocess -> LibRPA`
-- `2D` -> start from the `solid` route, but ask for the intended Coulomb treatment, vacuum setup, and k-mesh expectations before submission; do not silently invent 2D-specific truncation settings
+- `solid` -> full route `SCF -> NSCF (reader-v1) -> preprocess -> LibRPA`; PyATB only when the velocity is not `option_velocity = native`
+- `2D` -> `gw-solid-insulator-2d` / `gw-solid-metal-2d`: the strict-2D Ewald route on top of the `solid` chain; ask for the intended Coulomb treatment, vacuum setup, and k-mesh expectations before submission; do not silently invent 2D-specific truncation settings
 
 If the case is missing PP/NAO/ABFS files, pull them from the bundled asset library via `references/pp-nao-abfs-library.md` before generating new inputs.
 
@@ -128,7 +128,7 @@ Required settings and checks:
 - treat `gamma_only` as route-aware, not a universal hard rule
 - use official ABACUS input names
 - do not run `pyatb`, `NSCF`, or `preprocess_abacus_for_librpa_band.py`; the short route is `SCF -> LibRPA`
-- set `replace_w_head = f`
+- set `option_dielect_func = 53` and `replace_w_head = t` (user decision 2026-11-30; atoms and molecules do not run correctly with 3)
 - set `use_symmetry_exx = f` and `use_symmetry_gw = f`; do not require input symmetry sidecars on this route
 - keep `output_gw_sigc_mat_rf = f`
 - for the tested short smoke path, materialize the route with:
@@ -154,7 +154,7 @@ Required checks and stages:
 - treat the periodic GW helper quartet as inseparable: `perform.sh`, `get_diel.py`, `output_librpa.py`, and `preprocess_abacus_for_librpa_band.py`
 - when cloning a prior GW case into a fresh run directory, copy the full helper quartet together or re-materialize it from the template; never copy only a subset
 - only enable `output_gw_sigc_mat_rf = t` when the user explicitly asks to open NSCF band continuation; for a materialized case, pass `--enable-nscf-band-continuation true`
-- after SCF, run PyATB `enable_head_wing` to generate `pyatb_librpa_df`; under the LibRPA reader-v1 contract, both `KS_eigenvector_*.dat` and `velocity_matrix` are reader-v1 binary files
+- after SCF, generate the velocity: `option_velocity = native` from `H(R)`, `S(R)`, `r(R)` when the producer wrote them, else PyATB `pyatb_librpa_df`; under the LibRPA reader-v1 contract both `KS_eigenvector_*.dat` and `velocity_matrix` are reader-v1 binary files
 - then run NSCF
 - then run `preprocess_abacus_for_librpa_band.py`
 - then run `LibRPA`

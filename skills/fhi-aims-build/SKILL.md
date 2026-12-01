@@ -1,6 +1,6 @@
 ---
 name: fhi-aims-build
-description: Sub-route of `oh-my-librpa` (load that entry first). Use when FHI-aims itself must be installed, configured, compiled, rebuilt, or debugged, especially when CMake reports missing ELSI content, MPI wrapper mismatches, or stale compiler and MKL cache paths.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use when FHI-aims itself must be installed, configured, compiled, rebuilt, or debugged, especially when CMake reports missing ELSI content, MPI wrapper mismatches, or stale compiler and MKL cache paths.
 ---
 
 # FHI-aims Build

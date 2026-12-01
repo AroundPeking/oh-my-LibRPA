@@ -7,7 +7,7 @@
   "minimal_fix": "Switch the inversion to matrix diagonalization by setting exx_cs_inv_thr to a positive value (1e-5 is the documented safe choice). For strict-2D, opt in to out_librpa_2d_coulomb_method direct_mixed_fourier. Never clip eigenvalues or substitute cut Coulomb to make a failed matrix pass.",
   "validation": "Re-run the stage.state/coulomb gate: the full matrix must be Hermitian to roundoff and have no materially negative eigenvalue relative to the largest eigenvalue and numerical norm.",
   "avoid": "Eigenvalue clipping, a smooth inverse, or substituting cut Coulomb for the production result. Do not relax the PSD gate to pass a failed matrix.",
-  "source": "abacus-librpa-strict2d-direct-coulomb skill; ghj-stringent-dojo-exx-diagnostic; ~/.codex sessions on Coulomb-not-positive-definite.",
+  "source": "gw-solid-insulator-2d/references/direct-coulomb.md; ghj-stringent-dojo-exx-diagnostic; ~/.codex sessions on Coulomb-not-positive-definite.",
   "confidence": "established",
   "gate_id": "coulomb.psd_hermitian",
   "parameters": {"exx_cs_inv_thr": "positive (1e-5), else direct_mixed_fourier for strict-2D"}

@@ -1,6 +1,6 @@
 ---
 name: librpa-openmp-mkl-threading
-description: Sub-route of `oh-my-librpa` (load that entry first). Use when preparing, submitting, or diagnosing LibRPA jobs whose performance depends on OpenMP and threaded MKL, especially one-MPI-rank-per-node jobs, dense ScaLAPACK/BLAS stages, Wc symmetry restoration, q-to-R transforms, or unexpectedly low CPU utilization.
+description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use when preparing, submitting, or diagnosing LibRPA jobs whose performance depends on OpenMP and threaded MKL, especially one-MPI-rank-per-node jobs, dense ScaLAPACK/BLAS stages, Wc symmetry restoration, q-to-R transforms, or unexpectedly low CPU utilization.
 ---
 
 # LibRPA OpenMP and MKL Threading

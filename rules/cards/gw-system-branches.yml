@@ -7,12 +7,12 @@
     - Treat `gamma_only` as a route-aware option instead of a universal hard rule
     - Use official ABACUS input parameter names from the ABACUS input documentation
     - Do not run `pyatb`, `NSCF`, or `preprocess_abacus_for_librpa_band.py`
-    - Set `replace_w_head = f` in `librpa.in`
+    - Set `option_dielect_func = 53` and `replace_w_head = t` in `librpa.in` (user decision 2026-11-30; see `gw-atom-molecule`)
     - Set `use_symmetry_exx = f` and `use_symmetry_gw = f` in `librpa.in`
     - Materialize the tested short smoke route with `scripts/materialize_gw_template.sh --case-dir <case_dir> --system-type molecule --needs-nscf false --needs-pyatb false --use-shrink-abfs false` instead of copying the generic template by hand
   verify:
     - Confirm `KPT` is `1 1 1`
-    - Confirm `replace_w_head = f` in `librpa.in`
+    - Confirm `option_dielect_func = 53` and `replace_w_head = t` in `librpa.in`
     - Confirm no `pyatb_librpa_df`, NSCF, or preprocess stage is inserted into the workflow
     - Confirm input symmetry flags are disabled in `librpa.in`
     - Confirm the selected output set is internally consistent with the chosen `gamma_only` setting

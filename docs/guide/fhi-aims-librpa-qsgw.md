@@ -11,8 +11,8 @@ The top-level router `skills/oh-my-librpa/` should decide between those two laye
 
 After that:
 
-- `skills/oh-my-librpa-abacus-librpa/` owns ABACUS-style bundles such as `INPUT_scf`, `KPT_nscf`, and `STRU`
-- `skills/oh-my-librpa-fhi-aims-qsgw/` owns FHI-aims-style bundles such as `control.in` and `run_librpa_gw_aims_iophr.sh`
+- `skills/oh-my-librpa/references/producer-abacus.md` owns ABACUS-style bundles such as `INPUT_scf`, `KPT_nscf`, and `STRU`
+- `skills/oh-my-librpa/references/fhi-aims-qsgw.md` owns FHI-aims-style bundles such as `control.in` and `run_librpa_gw_aims_iophr.sh`
 
 This separation is intentional. It prevents the agent from mixing ABACUS input conventions with FHI-aims case layouts.
 
@@ -36,15 +36,15 @@ If the bundle instead centers on:
 - `STRU`
 - `.orb`, `.abfs`, `.upf`
 
-do not use this guide. Route to `skills/oh-my-librpa-abacus-librpa/` instead.
+do not use this guide. Route to `skills/oh-my-librpa/references/producer-abacus.md` instead.
 
 ## Routing Contract
 
 Follow this contract strictly:
 
 1. `skills/oh-my-librpa/` only decides which stack layer owns the case.
-2. `skills/oh-my-librpa-fhi-aims-qsgw/` owns all `FHI-aims -> LibRPA` case handling.
-3. `skills/oh-my-librpa-abacus-librpa/` owns all `ABACUS -> LibRPA` case handling.
+2. `skills/oh-my-librpa/references/fhi-aims-qsgw.md` owns all `FHI-aims -> LibRPA` case handling.
+3. `skills/oh-my-librpa/references/producer-abacus.md` owns all `ABACUS -> LibRPA` case handling.
 4. Do not borrow file expectations across the two layers.
 
 In practice, that means:
