@@ -71,7 +71,6 @@ option_velocity = native
 use_2d_dielectric = t
 use_fullcoul_eps = t
 use_fullcoul_wc = t
-use_scalapack_gw_wc = t
 
 # option_velocity = native also needs the three CSR blocks and their units:
 g0w0_fn_hr = hrs1_nao.csr

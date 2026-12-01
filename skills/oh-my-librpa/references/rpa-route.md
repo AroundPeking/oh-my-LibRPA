@@ -66,8 +66,7 @@ Set or verify:
 
 - `task = rpa`
 - `nfreq = 16`
-- `use_scalapack_gw_wc = t`
-- `use_scalapack_ecrpa = t`
+- `eigensolver_method = elpa` (the ScaLAPACK switches were removed from LibRPA master_ghj)
 - `parallel_routing = libri`
 - `use_soc = 0/1` according to the INPUT spin/SOC state
 - `vq_threshold = 0`

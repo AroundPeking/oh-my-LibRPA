@@ -3,6 +3,8 @@
 # Keep only the outputs required by the short LibRPA handoff.
 
 calculation scf
+basis_type lcao
+symmetry -1
 nbands <FILL_ME>
 latname user_defined_lattice
 

@@ -987,7 +987,16 @@ class WorkflowValidatorTest(unittest.TestCase):
             )
 
         self.assertEqual(self.gate(periodic_report, "pyatb.policy").status, "FAIL")
-        self.assertEqual(self.gate(molecular_report, "pyatb.policy").status, "FAIL")
+        # The molecular route runs the full-BZ head/wing with option_dielect_func = 53
+        # and replace_w_head = t (user decision 2026-11-30), so headwing on is its contract.
+        self.assertEqual(self.gate(molecular_report, "pyatb.policy").status, "PASS")
+        with tempfile.TemporaryDirectory() as off_tmp:
+            molecular_off = pathlib.Path(off_tmp)
+            self.make_case(molecular_off, use_symmetry=False, headwing=False)
+            molecular_off_report = validate_case(
+                molecular_off, task="gw", system_type="molecule", use_symmetry=False
+            )
+        self.assertEqual(self.gate(molecular_off_report, "pyatb.policy").status, "FAIL")
 
     def test_periodic_headwing_off_is_valid_when_explicitly_requested(self):
         with tempfile.TemporaryDirectory() as tmpdir:

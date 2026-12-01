@@ -1,5 +1,7 @@
 # Strict-2D GW: direct complete-Wc route for an indefinite or cutoff-sensitive Coulomb matrix
 
+Note (2026-12-01): LibRPA master_ghj no longer parses `use_cholesky_gw_wc`; the Wc matrix routing is selected automatically and `sqrt_coulomb_threshold` guards the square root. The physics below still applies: an indefinite or cutoff-sensitive cut Coulomb means the cut-Coulomb route itself is unreliable, so use this direct complete-`Wc` route.
+
 Moved verbatim from the retired `abacus-librpa-strict2d-direct-coulomb` skill on 2026-12-01. Use it from `gw-solid-insulator-2d` when the auxiliary Coulomb matrix is indefinite or cutoff-sensitive.
 
 # ABACUS + LibRPA strict-2D direct Coulomb

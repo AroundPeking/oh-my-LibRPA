@@ -180,7 +180,7 @@ Three details decide whether that works:
   in `OUT.ABACUS/` needs `../../scf/OUT.ABACUS/hrs1_nao.csr` and so on.
 - `option_velocity = native` needs `replace_w_head = t` plus
   `option_dielect_func` in {3, 4, 53}, and options 3 and 53 additionally need
-  `use_scalapack_gw_wc = t`. An IBZ SCF grid is fine — LibRPA expands the
+  the ScaLAPACK Wc path (automatic on master_ghj; the `use_scalapack_gw_wc` key was removed). An IBZ SCF grid is fine — LibRPA expands the
   irreducible points to the full mesh itself without solving an eigenproblem
   ("expanded N IBZ states to M full-grid states"). `use_kpara_scf_eigvec = t`
   is allowed too; the restriction was lifted.

@@ -89,8 +89,9 @@ class CutCoulombCholeskyTest(unittest.TestCase):
         self.assertEqual(
             cut_cholesky_decision(positive_definite=False, use_cholesky=False)[0], "PASS"
         )
+        # LibRPA master_ghj no longer reads the switch: an indefinite cut Coulomb is the finding.
         self.assertEqual(
-            cut_cholesky_decision(positive_definite=False, use_cholesky=None)[0], "WARN"
+            cut_cholesky_decision(positive_definite=False, use_cholesky=None)[0], "FAIL"
         )
         self.assertEqual(
             cut_cholesky_decision(positive_definite=True, use_cholesky=True)[0], "PASS"
@@ -116,8 +117,11 @@ class CutCoulombCholeskyTest(unittest.TestCase):
             gate = inspect_cut_coulomb_cholesky(tmp, use_cholesky=False)
             self.assertEqual(gate.status, "PASS")
             (Path(tmp) / "librpa.in").unlink()
+            # LibRPA master_ghj does not read the switch: the indefiniteness is the finding.
             gate = inspect_cut_coulomb_cholesky(tmp, use_cholesky=None)
-            self.assertEqual(gate.status, "WARN")
+            self.assertEqual(gate.status, "FAIL")
+            self.assertNotIn("use_cholesky_gw_wc", gate.repair)
+            self.assertIn("direct complete-Wc", gate.repair)
 
     def test_pd_cut_coulomb_can_enable_cholesky(self):
         import tempfile

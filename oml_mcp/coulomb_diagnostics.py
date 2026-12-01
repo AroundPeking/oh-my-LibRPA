@@ -361,10 +361,16 @@ def cut_cholesky_decision(
                 "does not exist); do not clip eigenvalues",
             )
         if use_cholesky is None:
+            # LibRPA master_ghj does not parse use_cholesky_gw_wc any more (matrix
+            # routing is automatic), so an absent switch is the normal case there and
+            # the indefiniteness itself is the finding.
             return (
-                "WARN",
-                "the cut Coulomb is not positive definite and use_cholesky_gw_wc is not stated",
-                "set use_cholesky_gw_wc = f explicitly; the binary default may enable it",
+                "FAIL",
+                "the cut Coulomb is not positive definite",
+                "the truncated Coulomb has no Cholesky factor and LibRPA master_ghj selects "
+                "the Wc routing automatically, so this is a route problem, not a switch: use the "
+                "direct complete-Wc route (gw-solid-insulator-2d/references/direct-coulomb.md); "
+                "do not clip eigenvalues",
             )
         return (
             "PASS",
@@ -380,11 +386,7 @@ def cut_cholesky_decision(
             "would fail loudly (see known issue pd-cut-coulomb-does-not-vouch-for-epsilon)",
         )
     if use_cholesky is None:
-        return (
-            "PASS",
-            "the cut Coulomb is positive definite; Cholesky may be enabled",
-            "set use_cholesky_gw_wc = t to use the Cholesky Wc path",
-        )
+        return ("PASS", "the cut Coulomb is positive definite; the Wc routing is automatic on LibRPA master_ghj", "")
     return ("PASS", "the cut Coulomb is positive definite and Cholesky is enabled", "")
 
 

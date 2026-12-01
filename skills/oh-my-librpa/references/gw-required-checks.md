@@ -38,4 +38,4 @@ Moved verbatim from `SKILL.md` on 2026-11-28, when that file was shortened so th
 - For the current `master_ghj` builds of ABACUS and LibRPA, default to reader-v1 handoff:
   - ABACUS SCF producer: `out_librpa_reader_version 1`
   - LibRPA reader: `prefix_coul_full = v1_coulomb_full_iq_`, `prefix_coul_cut = v1_coulomb_cut_iq_`, `prefix_eigvecs_scf = KS_eigenvector`, `prefix_lri_coeff = v1_Cs_data_`, `prefix_lri_coeff_shrink = v1_Cs_shrinked_data_`, `prefix_shrink_sinvS = v1_shrink_sinvS_`, `fn_basis_wfc = basis_wfc_out`, `fn_basis_aux = basis_aux_out`, `fn_basis_aux_shrink = basis_aux_shrink_out` when `use_shrink_abfs = t`, `fn_eigocc_scf = band_out`, `fn_vxc_scf = vxc_out`, `version_coul_reader = 1`, and `version_lri_reader = 1`
-  - LibRPA GW defaults: `use_cholesky_gw_wc = t`, `use_elpa_sqrt_coulomb = t`, `use_kpara_scf_eigvec = t`, and `libri_chi0_collect_max_bytes = 2147483648`
+  - LibRPA GW defaults: `eigensolver_method = elpa`, `use_kpara_scf_eigvec = t`, and `libri_chi0_collect_max_bytes = 2147483648`

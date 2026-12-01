@@ -13,7 +13,7 @@ A periodic 3D cell large enough that the k-mesh is sparse — "超胞"; the reco
 
 ## What is fixed here
 
-- `option_dielect_func = 53` with `replace_w_head = t`. User decision 2026-11-30: supercells do not run correctly with 3. 53 builds head AND wing like 3 and adds the full-BZ direct head/wing inputs (LibRPA `driver/read_data.cpp`; `need_wing = option == 3 || option == 53`); `audit_librpa_in` accepts it for 3D and 2D.
+- `option_dielect_func = 53` with `replace_w_head = t`. User decision 2026-11-30: supercells do not run correctly with 3. 53 builds head AND wing like 3 and adds the full-BZ direct head/wing inputs (LibRPA `driver/read_data.cpp`; `need_wing = option == 3 || option == 53`; it requires `use_2d_dielectric = f` and is G0W0-only, not RPA); `audit_librpa_in` accepts it for 3D; the strict-2D route cannot use it (`gw-supercell-2d`).
 - `option_velocity = native` when the producer wrote `H(R)`, `S(R)`, `r(R)`: no PyATB bundle and no full-grid rerun. Set `g0w0_fn_sr` explicitly (ABACUS writes `sr_nao.csr`, LibRPA's default points at `srs1_nao.csr`) and resolve the three names against `input_dir`.
 - `nbands` = basis count, which is large here. MPI ranks must not exceed `nbands`: a 53-band cell crashed above 50 ranks, the same job passed with `nbands 100` written out.
 - Everything else is the parent cell's contract: `gw-solid-insulator-3d` (gap > 0) or `gw-solid-metal-3d` (gap = 0; square BLACS grid for the thermal Wc).

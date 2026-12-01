@@ -1,14 +1,14 @@
 {
   "schema_version": "oml.parameter-knowledge.v1",
   "id": "cholesky-gw-wc",
-  "title": "use_cholesky_gw_wc follows the cut-Coulomb definiteness, not a fixed default",
+  "title": "use_cholesky_gw_wc: retired on LibRPA master_ghj (the policy below applies to earlier revisions only)",
   "parameters": {
     "use_cholesky_gw_wc": {
       "owner": "librpa",
       "stage": "production",
       "default": false,
       "default_origin": "oml",
-      "meaning": "Use the Cholesky factorisation to build Wc from chi0. It requires the truncated (cut) Coulomb to be positive definite. The binary default is off (general LU), and the archived database runs (e.g. si-paper-all_kpath) use that default successfully, so the switch is a numerical choice for the epsilon solve, not a correctness certificate in either direction: with Cholesky off LibRPA solves epsilon X = sqrt(Vc) by LU, and with it on the ELPA sqrt path is used. Neither repairs a wrong dielectric head/wing or a wrong screening grid."
+      "meaning": "Not parsed by LibRPA master_ghj (driver/inputfile.cpp reads only the keys it asks for; matrix routing is selected automatically). On earlier revisions: Use the Cholesky factorisation to build Wc from chi0. It requires the truncated (cut) Coulomb to be positive definite. The binary default is off (general LU), and the archived database runs (e.g. si-paper-all_kpath) use that default successfully, so the switch is a numerical choice for the epsilon solve, not a correctness certificate in either direction: with Cholesky off LibRPA solves epsilon X = sqrt(Vc) by LU, and with it on the ELPA sqrt path is used. Neither repairs a wrong dielectric head/wing or a wrong screening grid."
     }
   },
   "adjust": [

@@ -103,7 +103,6 @@ g0w0_fn_rr = rr.csr
 g0w0_hr_unit = Ry
 g0w0_rr_unit = Bohr
 use_2d_dielectric = t
-use_scalapack_gw_wc = t
 parallel_routing = libri
 
 libri_chi0_threshold_C = 1e-4

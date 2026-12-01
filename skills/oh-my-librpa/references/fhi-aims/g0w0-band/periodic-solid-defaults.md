@@ -47,7 +47,6 @@ For this route, `librpa.in` should remain focused on `task = g0w0`. A compact ba
 task = g0w0
 option_dielect_func = 3
 replace_w_head = t
-use_scalapack_gw_wc = t
 parallel_routing = libri
 ```
 

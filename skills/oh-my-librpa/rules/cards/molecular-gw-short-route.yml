@@ -24,8 +24,7 @@
     - Set `fn_vxc_scf = vxc_out`
     - Set `version_coul_reader = 1`
     - Set `version_lri_reader = 1`
-    - Set `use_cholesky_gw_wc = t`
-    - Set `use_elpa_sqrt_coulomb = t`
+    - Set `eigensolver_method = elpa` (the removed `use_elpa_sqrt_coulomb`'s replacement; no Cholesky or ScaLAPACK switches exist on master_ghj)
     - Set `use_kpara_scf_eigvec = t`
     - Set `libri_chi0_collect_max_bytes = 2147483648`
     - Set `use_symmetry_exx = f`

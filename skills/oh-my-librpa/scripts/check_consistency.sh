@@ -461,16 +461,17 @@ if [[ "$resolved_mode" == "gw" ]]; then
     note_fail "GW shrink route requires prefix_lri_coeff_shrink = v1_Cs_shrinked_data_, prefix_shrink_sinvS = v1_shrink_sinvS_, fn_basis_wfc = basis_wfc_out, fn_basis_aux = basis_aux_out, and fn_basis_aux_shrink = basis_aux_shrink_out with ABACUS reader-v1 outputs"
   fi
 
-  if has_key_value "$librpa" "use_cholesky_gw_wc" "t"; then
-    note_pass "librpa.in enables use_cholesky_gw_wc = t"
+  # LibRPA master_ghj (driver/inputfile.cpp): these keys were removed and abort the
+  # run at parse time; use_cholesky_gw_wc is not read at all (matrix routing is automatic).
+  for retired_key in use_scalapack_gw_wc use_scalapack_ecrpa use_elpa_sqrt_coulomb use_cholesky_gw_wc g0w0_headwing_velocity use_pyatb; do
+    if grep -qiE "^[[:space:]]*${retired_key}[[:space:]]*=" "$librpa"; then
+      note_fail "librpa.in still carries '${retired_key}': LibRPA master_ghj rejects or ignores it (matrix routing / velocity source is selected automatically)"
+    fi
+  done
+  if has_key_value "$librpa" "eigensolver_method" "elpa"; then
+    note_pass "librpa.in sets eigensolver_method = elpa"
   else
-    note_fail "GW route requires use_cholesky_gw_wc = t by default"
-  fi
-
-  if has_key_value "$librpa" "use_elpa_sqrt_coulomb" "t"; then
-    note_pass "librpa.in enables use_elpa_sqrt_coulomb = t"
-  else
-    note_fail "GW route requires use_elpa_sqrt_coulomb = t by default"
+    note_warn "eigensolver_method is not elpa; LibRPA master_ghj defaults to scalapack (use_elpa_sqrt_coulomb was removed)"
   fi
 
   if has_key_value "$librpa" "use_kpara_scf_eigvec" "t"; then

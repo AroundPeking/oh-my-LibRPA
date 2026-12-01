@@ -518,7 +518,6 @@ tfgrids_type = minimax
 parallel_routing = libri
 option_dielect_func = 3
 replace_w_head = t
-use_scalapack_gw_wc = t
 vq_threshold = 0
 sqrt_coulomb_threshold = 0
 use_shrink_abfs = t

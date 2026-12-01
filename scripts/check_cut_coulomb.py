@@ -2,7 +2,7 @@
 """Decide LibRPA's Wc Cholesky switch from the actual cut-Coulomb matrices.
 
 The truncated (cut) Coulomb is what LibRPA factorises for Wc. When it is not
-positive definite, ``use_cholesky_gw_wc = t`` fails at the first q block with
+positive definite, the Cholesky path fails at the first q block with
 "the matrix is not positive definite"; when it is positive definite, Cholesky
 is the faster path and should be enabled. Run this after the Coulomb stage and
 before the LibRPA stage:
@@ -53,7 +53,7 @@ def _write_switch(path: Path, key: str, value: bool) -> None:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--run-dir", required=True)
-    parser.add_argument("--write", action="store_true", help="set use_cholesky_gw_wc in librpa.in")
+    parser.add_argument("--write", action="store_true", help="kept for compatibility: LibRPA master_ghj does not read use_cholesky_gw_wc, so nothing is written")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
 
@@ -64,6 +64,10 @@ def main() -> int:
     measurements = gate.measurements or {}
     predicted = bool(measurements.get("positive_definite"))
 
+    if args.write:
+        print("use_cholesky_gw_wc is not read by LibRPA master_ghj (matrix routing is automatic); nothing written",
+              file=sys.stderr)
+        args.write = False
     if args.write:
         if not librpa_in.is_file():
             print(f"librpa.in does not exist in {run_dir}", file=sys.stderr)

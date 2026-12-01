@@ -944,7 +944,12 @@ def _headwing_policy_gate(
     strict_2d = (
         task == "gw" or (task == "rpa" and strict_2d_sos_rpa)
     ) and normalized_system in {"2d", "two-dimensional"}
-    expected = (True if requested is None else requested) if periodic_3d else strict_2d
+    # Molecules and atoms run the full-BZ analytic head/wing (option_dielect_func = 53)
+    # with replace_w_head = t (user decision 2026-11-30), like the periodic routes.
+    isolated = task == "gw" and normalized_system in {"molecule", "atom"}
+    expected = (
+        (True if requested is None else requested) if (periodic_3d or isolated) else strict_2d
+    )
     if actual is None or actual != expected:
         return _fail(
             "pyatb.policy",
@@ -2068,7 +2073,7 @@ def validate_case(
                 "pyatb.headwing",
                 "replace_w_head is missing or invalid",
                 (str(librpa.path),),
-                "set replace_w_head = t for periodic head/wing or f for the molecular short route",
+                "set replace_w_head = t for periodic, 2D and molecular head/wing (the molecular route uses option_dielect_func = 53)",
             )
         )
         gates.append(

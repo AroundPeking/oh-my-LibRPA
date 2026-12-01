@@ -95,16 +95,20 @@ class LibrpaInputAuditTest(unittest.TestCase):
         )
         self.assertFalse(audit_librpa_in(partial, dimension="2d").ok)
 
-    def test_strict2d_input_accepts_the_full_bz_headwing_option_53(self):
+    def test_strict2d_input_rejects_the_full_bz_headwing_option_53(self):
         # 53 builds head AND wing like 3 and adds the full-BZ direct head/wing
-        # inputs; atoms, molecules and supercells need it (user decision 2026-11-30).
+        # inputs; atoms, molecules and 3D supercells need it (user decision
+        # 2026-11-30). LibRPA master_ghj refuses it with use_2d_dielectric = t
+        # (src/api/compute_g0w0.cpp: "53 requires use_2d_dielectric=false").
         path = _write(
             self.root,
             "task = g0w0\noption_dielect_func = 53\nuse_fullcoul_wc = t\n"
             "use_2d_dielectric = t\n",
-            "full_bz.in",
+            "full_bz_2d.in",
         )
-        self.assertTrue(audit_librpa_in(path, dimension="2d").ok)
+        report = audit_librpa_in(path, dimension="2d")
+        self.assertFalse(report.ok)
+        self.assertIn("use_2d_dielectric=false", report.findings[0].message)
         path3d = _write(self.root, "task = g0w0\noption_dielect_func = 53\n", "full_bz_3d.in")
         self.assertTrue(audit_librpa_in(path3d, dimension="3d").ok)
 

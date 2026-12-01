@@ -35,10 +35,9 @@ Set or verify these `librpa.in` defaults unless a stronger empirical rule overri
 - for the current periodic 3D solid lane, `n_params_anacon = 6`
 - `option_qpe_solver = 0`
 - `use_soc = 0/1` according to the chosen spin/SOC branch
-- `option_dielect_func = 3` for ordinary cells; `53` for atoms, molecules and supercells (full-BZ analytic head/wing; user decision 2026-11-30)
+- `option_dielect_func = 3` for ordinary cells; `53` for atoms, molecules and 3D supercells (full-BZ analytic head/wing; user decision 2026-11-30). 53 requires `use_2d_dielectric = f`: never combine it with the strict-2D switch
 - `replace_w_head = t`
-- `use_scalapack_gw_wc = t`
-- `use_scalapack_ecrpa = t`
+- `eigensolver_method = elpa` (the ScaLAPACK/Cholesky switches were removed from LibRPA master_ghj; routing is automatic)
 - `parallel_routing = libri`
 - `vq_threshold = 0`
 - `sqrt_coulomb_threshold = 0`
@@ -135,7 +134,7 @@ Required settings and checks:
   - `scripts/materialize_gw_template.sh --case-dir <case_dir> --system-type molecule --needs-nscf false --needs-pyatb false --use-shrink-abfs false`
 - keep `out_mat_xc 1`, `out_librpa_reader_version 1`, `exx_singularity_correction = massidda`, `exx_pca_threshold 1e-6`, `exx_cs_inv_thr 1e-5`
 - keep LibRPA on explicit reader-v1 names: `prefix_coul_full = v1_coulomb_full_iq_`, `prefix_coul_cut = v1_coulomb_cut_iq_`, `prefix_eigvecs_scf = KS_eigenvector`, `prefix_lri_coeff = v1_Cs_data_`, `prefix_lri_coeff_shrink = v1_Cs_shrinked_data_`, `prefix_shrink_sinvS = v1_shrink_sinvS_`, `fn_basis_wfc = basis_wfc_out`, `fn_basis_aux = basis_aux_out`, `fn_basis_aux_shrink = basis_aux_shrink_out` when `use_shrink_abfs = t`, `fn_eigocc_scf = band_out`, `fn_vxc_scf = vxc_out`, `version_coul_reader = 1`, `version_lri_reader = 1`
-- keep `use_cholesky_gw_wc = t`, `use_elpa_sqrt_coulomb = t`, `use_kpara_scf_eigvec = t`, and `libri_chi0_collect_max_bytes = 2147483648`
+- keep `eigensolver_method = elpa`, `use_kpara_scf_eigvec = t`, and `libri_chi0_collect_max_bytes = 2147483648`
 - set `exx_ccp_rmesh_times` equal to `rpa_ccp_rmesh_times` for molecular GW
 - do not enable `out_chg`, `out_mat_r`, or `out_mat_hs2` on that short route
 - copy `OUT.ABACUS/vxc_out.dat` to `./vxc_out` after SCF
