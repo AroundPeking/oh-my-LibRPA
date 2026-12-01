@@ -1,8 +1,8 @@
 <div align="center">
   <img src="docs/assets/brand/oh-my-librpa-wordmark.svg" alt="oh-my-LibRPA wordmark" width="760" />
   <p>
-    Use the stable skill workflow for established calculations. Use the
-    separately named MCP test lane for deterministic admission experiments.
+    Skills, checks and templates that let an AI agent run ABACUS or FHI-aims +
+    LibRPA calculations the same way every time.
   </p>
 
   <p>
@@ -18,417 +18,161 @@
     ·
     <a href="docs/guide/chat-guidance.md"><strong>Chat guide</strong></a>
     ·
-    <a href="examples/si-k444-gw/README.md"><strong>Si GW example</strong></a>
-    ·
-    <a href="#what-you-get"><strong>What you get</strong></a>
+    <a href="#the-route-tree"><strong>Route tree</strong></a>
   </p>
 </div>
 
 ---
 
-## What this is
+## Oh-My-LibRPA (OML)
 
-<div align="center">
-  <img src="docs/assets/oh-my-librpa-workflow-overview.png" alt="oh-my-LibRPA workflow overview: crystal input to GW/RPA calculation to band-structure output" width="620" />
-  <br />
-  <sub>Crystal/material inputs in, curated GW/RPA workflow, band-structure artifact out.</sub>
-</div>
+GW, RPA, Delta-Sternheimer and BSE, from input preparation to the final figure,
+with static checks before anything is submitted and every result read against
+written criteria. New work runs on the latest `master_ghj` of ABACUS and LibRPA.
+Real calculations run on a remote server; the local work is inspection, inputs,
+checks and plotting.
 
-`oh-my-LibRPA` provides a stable skills workflow and a separately named,
-deterministic MCP test harness for `ABACUS + LibRPA`.
+## The route tree
 
-The idea is simple:
+Routes are indexed by one decision tree; each leaf is a short skill that says
+when it applies, how it differs from its siblings, and where the protocol lives.
 
-- users should talk in **natural language**, not memorize workflow commands
-- the agent should understand whether the case is **molecule / solid / 2D**
-- version-sensitive decisions should come from **MCP tools and a pinned source contract**, not prompt recall
-- expensive runs should still respect **fresh directories**, **static checks**, and **stage-by-stage validation**
+```text
+method
+├─ GW
+│  ├─ 原子 / 分子 (isolated, vacuum box) ............ gw-atom-molecule
+│  ├─ 超胞 (large cell, sparse k)
+│  │  ├─ 3D ....................................... gw-supercell-3d
+│  │  └─ 2D ....................................... gw-supercell-2d
+│  └─ 固体 (ordinary cell)
+│     ├─ 绝缘体 (PBE gap > 0)
+│     │  ├─ 3D .................................... gw-solid-insulator-3d
+│     │  └─ 2D .................................... gw-solid-insulator-2d
+│     └─ 金属 (PBE gap = 0)
+│        ├─ 3D .................................... gw-solid-metal-3d
+│        └─ 2D .................................... gw-solid-metal-2d
+├─ RPA
+│  ├─ total energy ............................... rpa-total
+│  └─ Delta-Sternheimer: 原子 / 分子 / 固体 ...... rpa-delta-st-atom / -molecule / -solid
+└─ BSE ........................................... bse
+```
 
-In practice, that means the agent can help with:
+- Insulator versus metal is decided by the PBE gap alone.
+- Atoms and molecules share a GW leaf; they split only inside Delta-Sternheimer.
+- Atoms, molecules and supercells run GW with `option_dielect_func = 53` (the
+  full-BZ analytic head/wing); ordinary cells use 3.
+- The producer code is not a level of the tree. ABACUS and FHI-aims differ only in
+  the DFT stage (`skills/oh-my-librpa/references/producer-abacus.md`,
+  `producer-fhi-aims.md`); once the output files exist, the checks and the LibRPA
+  stage are the same for every leaf (`librpa-shared.md`).
+- Everything else in `skills/` is a tool (basis, debugging, toolchain, threading,
+  version records, archiving) and is never loaded before the entry.
 
-- preparing GW / RPA inputs
-- auditing uploaded bundles instead of blindly rewriting them
-- catching route mismatches before remote execution
-- running and reporting each critical stage
-- producing a final scientific artifact such as a **paper-style GW band plot**
-
-> [!TIP]
-> The current default is admission profile `abacus-librpa-2026-09-06-v6`; it does not authorize unattended production. The old 0.3.1, v2, v4, and v5 profiles remain immutable reproductions, while v3 reproduces the corrected Sternheimer Coulomb handoff that is absent from current ABACUS master.
-
-### Compatibility generations
-
-OML keeps historical profiles
-`abacus-master-ghj-librpa-0.7.0-pyatb-headwing-2026-08`,
-`abacus-librpa-2026-08-30-v2`, `abacus-librpa-2026-08-30-v3`,
-`abacus-librpa-2026-09-03-v4`, and `abacus-librpa-2026-09-06-v5` unchanged
-for explicit reproduction. Current default `abacus-librpa-2026-09-06-v6` pins ABACUS
-`1648a8a344427ae1b6394912bf677c4a20e053f2`, LibRPA
-`7e40c5bbf735a78aa15fa589ca2468fec2e2427b`, and PyATB
-`9fb9028c59b1dbaf9cf66965280961fc2225d9eb` for four admission routes:
-
-- periodic 3D GW;
-- strict-2D GW with full Ewald Coulomb and analytic Gamma head/wing;
-- molecular Delta-Sternheimer RPA;
-- solid Delta-Sternheimer RPA.
-
-Periodic 3D GW is `EXPERIMENTAL` at L3. The fixed-continuation
-`nfreq=24 -> 32` pair and BN screening `12x12x12 -> 14x14x14` pair pass their
-declared `0.05 eV` gates. A separate BN `4x4x4`, no-head/wing
-`8-q symmetry -> 64-q full-q` control passes its `0.0001 eV` gate, with a
-complete-basis maximum difference of `1e-5 eV`. Empty-state, NAO, ABFS,
-transfer, and physical-reference gates still prevent L4 acceptance. The other v6 routes remain
-`TESTABLE`. Current Delta-Sternheimer remains blocked at the
-dedicated response-Coulomb handoff. Routes become `EXPERIMENTAL` only after reviewed
-L0-L3 receipts, and `ENABLED` only after L4 scientific acceptance and a reviewed
-profile commit. OML explicitly selects reader v1. Symmetry comes from `stru_out`,
-LibRPA reconstructs rotations, and legacy symmetry sidecars are never copied.
-Automatic evolution changes one registered parameter at a time and produces a
-`PROPOSAL_ONLY` record; it cannot submit a job or promote policy.
-
-The production benchmark scorecard is `oml-production-benchmark-v3`. It keeps
-material identity, scientific reference, convergence claim boundaries, and
-known false-pass fixtures as non-compensating hard gates; performance points
-cannot override a failed scientific gate.
-
-The separate profile `abacus-librpa-2026-09-02-strict2d-sos-rpa-v1` and
-manifest `df-dcu-strict2d-sos-rpa-2026-09-02-v1` register the
-`strict_2d_sos_rpa` LibRPA-only replay as `TESTABLE`. It fixes reader-v1,
-full 2D Ewald, `nfreq=16`, and qavg head/wing, forbids ABACUS/PyATB reruns, and
-records N=8/10/12/16 as functional and numerical validation only. The four
-meshes do not establish a stable asymptotic k-point convergence law.
-
-The reviewed profile `abacus-librpa-2026-09-03-strict2d-sos-rpa-v2` promotes
-that exact replay to `ENABLED` using benchmark
-`strict2d-sos-rpa-mos2-qavg-v1`. Its reference-bounded criterion accepts the
-documented four-mesh trend, Gamma area scaling, endpoint change, fit residual,
-extrapolation span, and finite-q control. It makes no asymptotic exponent claim
-and is not strict-2D GW acceptance.
-
----
+`oh-my-librpa` is the entry skill: it carries the six gates every calculation
+passes (version, basis from the database, inputs from the template, static checks
+with zero FAIL, submission, result), the defaults a case must satisfy
+(`nbands` = basis count, `nfreq 16`, `scf_thr 1e-6`, `scf_nmax 150`), and the
+routing table above. Load it first, every turn.
 
 ## Quick start
-
-### 1. Choose the lane
-
-- `oh-my-librpa`: stable skills lane for existing and reviewed workflows,
-  including magnetic `nspin=2`, SOC, molecular, 2D, and historical cases.
-- `oh-my-librpa-mcp-test`: opt-in experimental harness, currently limited to
-  nonmagnetic `nspin=1`, non-SOC, periodic 3D GW controlled execution.
-
-An MCP scope rejection does not invalidate a calculation supported by the
-stable lane.
-
-### 2. Install the MCP test environment
 
 ```bash
 git clone https://github.com/AroundPeking/oh-my-LibRPA.git
 cd oh-my-LibRPA
-bash scripts/install_codex_plugin.sh
+bash scripts/install_codex_plugin.sh          # Python environment + skills
 ```
 
-### 3. Register the MCP test server in Codex
-
-Run this from the repository root so Codex stores the absolute launcher path:
+The optional read-only MCP server exposes the validators as ten tools
+(`validate_case`, `plan_case`, `ingest_case`, `inspect_profile`, `inspect_reader_v1`,
+`run_diagnostic_battery`, `score_run_steps`, `inspect_coulomb_matrix`,
+`inspect_grid_coulomb_consistency`, `inspect_sternheimer_comparison`):
 
 ```bash
 codex mcp add oh-my-librpa-mcp-test -- "$PWD/bin/oh-my-librpa-mcp"
-codex mcp get oh-my-librpa-mcp-test
 ```
 
-Start a new Codex task after registration and explicitly request the MCP test
-lane. Do not register it as `oh-my-librpa`, because that name is reserved for
-the stable skill workflow. The repository also contains a Codex plugin manifest
-at `.codex-plugin/plugin.json`; marketplace packaging can use the same MCP
-definition in `.mcp.json`.
+The Python validators behind those tools are what `check_consistency.sh` and the
+skills use; the server itself is optional. Full install flow, including the
+OpenClaw installer and Windows notes: [`docs/guide/installation.md`](docs/guide/installation.md).
 
-### 4. Start chatting
-
-Example prompts:
-
-- `Inspect this ABACUS + LibRPA GW case and tell me which gates fail.`
-- `Plan a symmetry-enabled periodic GW calculation, but do not submit it.`
-- `Check whether these PyATB head/wing files match reader-v1.`
-- `Explain the minimal repair for this LibRPA input.`
-
-The opt-in MCP test skill uses `inspect_profile`, `inspect_admission_manifest`,
-`ingest_case`, `plan_case`, `validate_case`, `inspect_reader_v1`,
-`inspect_grid_coulomb_consistency`, `inspect_sternheimer_comparison`,
-`inspect_route_benchmark`, `evaluate_route_benchmark`,
-`evaluate_route_benchmark_suite`, `evaluate_admission`, and
-`propose_evolution_candidate` before the controlled
-write tools `prepare_run`, `submit_stage`, `get_status`, `inspect_stage`,
-`finalize_case`, and `score_case`. Evolution candidates are proposal-only.
-Execution requires a reviewed profile ID and immutable plan digest; no tool
-accepts arbitrary command text.
-
-`inspect_grid_coulomb_consistency` is the pre-response gate. It requires the
-dedicated `v1_sternheimer_coulomb_iq_*` metric, checks its reader-v1 structure,
-Hermiticity, and positive spectrum, and compares `STERNHEIMER_GRID_COULOMB.dat`
-when that diagnostic is present. The ordinary `v1_coulomb_full_iq_*` RI/Ewald
-matrix is reported only as a diagnostic and cannot replace the metric used to
-generate the Sternheimer perturbations. The default response/grid relative-norm
-tolerance is `1e-6`.
-
-`inspect_sternheimer_comparison` checks one immutable single-rank diagnostic
-family and reports Delta-ST versus same-state LCAO-SOS spectra, trace-log
-integrands, reconstructed Delta components, and isolated generalized-eigenvalue
-outliers. All trace-log values use the dedicated Sternheimer metric. A passing
-numerical comparison still does not become scientific acceptance automatically.
-
-The current MCP test write scope is deliberately narrower than inspection:
-nonmagnetic `nspin=1`, non-SOC, three-dimensional periodic GW only. The v2 and
-v3 routes remain blocked from the controlled materializer. Stable skill
-workflows remain available for reviewed routes outside this scope.
-
-### Legacy skills installation
-
-The OpenClaw-compatible skills and execution scripts are still available during the migration:
-
-```text
-Install and configure oh-my-LibRPA by following:
-https://raw.githubusercontent.com/AroundPeking/oh-my-LibRPA/main/docs/guide/installation.md
-```
+Then validate the install:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/AroundPeking/oh-my-LibRPA/main/install.sh | bash
+.venv/bin/python -m pytest tests -q
+bash scripts/self_test.sh --workspace "$PWD"
 ```
 
-### Update an existing install
+## What the skills enforce
 
-After the first install, use the in-place updater instead of repeating the full install flow:
+- Reader v1 handoff everywhere; symmetry read from `stru_out`, no legacy sidecars.
+- A fresh run directory per case; inputs materialized from the route template,
+  never from memory or an old run.
+- `bash "$S/scripts/check_consistency.sh" <case_dir>` plus `validate_case`, zero
+  FAIL before any `sbatch`; `intake_preflight.sh` and the duplicate-job check
+  before submission.
+- Each stage judged by written success criteria, not by a finished job.
+- Every RUN reply ends with an OML compliance block listing the six gates.
 
-```bash
-~/.openclaw/workspace/oh-my-librpa/update.sh
-```
+## Registered profiles (records, not defaults)
 
-If the local updater is missing:
+New calculations target the latest `master_ghj`; the registered profiles are
+audited revisions kept for reproduction and for the evidence they record.
 
-```bash
-curl -fsSL https://raw.githubusercontent.com/AroundPeking/oh-my-LibRPA/main/update.sh | bash
-```
+| Profile | What it records |
+|---|---|
+| `abacus-master-ghj-librpa-0.7.0-pyatb-headwing-2026-08` | the 0.3.1 compatibility profile |
+| `abacus-librpa-2026-08-30-v2`, `-v3` | the admission harness; v3 the Sternheimer handoff (`v1_sternheimer_coulomb_iq_*`) |
+| `abacus-librpa-2026-09-03-v4`, `2026-09-06-v5`, `-v6` | the periodic 3D GW series (v6 ABACUS revision `1648a8a344427ae1b6394912bf677c4a20e053f2`); periodic 3D GW `EXPERIMENTAL` at L3, `TESTABLE`, not promoted automatically |
+| `abacus-librpa-2026-09-02-strict2d-sos-rpa-v1` | the `strict_2d_sos_rpa` replay as `TESTABLE` |
+| `abacus-librpa-2026-09-03-strict2d-sos-rpa-v2` | the reviewed production replay |
+| `abacus-librpa-2026-09-29-strict2d-sos-rpa-v3` | the same protocol on the `master_ghj` stack |
 
-For Windows + Git Bash agent updates, see:
-
-- [`docs/guide/windows-git-bash.md`](docs/guide/windows-git-bash.md)
-
----
-
-## What you get
-
-### Chat-first orchestration
-
-- MCP-first entry point with deterministic structured results
-- thin `oh-my-librpa` skill that routes into MCP before detailed references
-- stack-layer skill: `oh-my-librpa-abacus-librpa`
-- stack-layer skill: `oh-my-librpa-fhi-aims-qsgw`
-- file-first intake for structures, inputs, logs, and archives
-- compute-location handshake before expensive work starts
-- route selection by `molecule`, `solid`, or `2D`
-
-### Route-aware workflow logic
-
-- **molecular GW** short route
-- **periodic GW** full route
-- **periodic GW symmetry** lane with ABACUS symmetry metadata carried by `stru_out`
-- **RPA** split from GW-only preprocessing
-- **FHI-aims + LibRPA QSGW/G0W0** supplement for case mirroring and staged campaigns
-- spin / SOC consistency checks across helper scripts and `librpa.in`
-
-### Safety + reproducibility
-
-- accurate read/write MCP annotations and default-disabled controlled execution
-- pinned revisions for ABACUS, LibRPA, and PyATB
-- SHA-256 fingerprints for discovered case files
-- new isolated run directory per run chain
-- when reusing an old case, copy only source inputs and helper scripts into the new run directory; never carry over generated outputs such as `OUT.ABACUS`, `band_out`, `coulomb_*`, `LibRPA*.out`, `librpa.d`, `time.json`, or old GW data
-- static preflight before remote execution
-- source-backed LibRPA frequency-grid checks: production RPA/GW uses minimax,
-  with a GreenX-supported even `nfreq` from 6 through 34
-- Markdown run reports written both in-run and to archive
-- stage-by-stage reporting for SCF / pyatb / NSCF / preprocess / LibRPA
-- **absolute reproducibility**: all conversations, intermediate specs, and code versions are archived with structured naming — enabling quantitative evaluation of AI-assisted physics workflows (inspired by [DMRG-LLM, arXiv:2604.04089](https://arxiv.org/abs/2604.04089))
-
-### Reusable assets
-
-- machine-readable compatibility profile and upstream source-audit script
-- curated rule cards
-- route-aware templates
-- workflow helpers for preflight, checks, execution, and reporting
-- bundled plotting helper for periodic GW results
-- example server-profile conventions for reproducible runtime setup
-
----
-
-## Workflow lanes
-
-```text
-Molecule GW:      SCF -> LibRPA
-Periodic GW:      SCF -> pyatb -> NSCF -> preprocess -> LibRPA
-Periodic GW sym:  SCF(symmetry=1,rpa=1,no SOC, stru_out metadata) -> pyatb -> NSCF(symmetry=-1) -> preprocess -> LibRPA(symmetry flags)
-RPA:              SCF -> LibRPA
-Strict-2D SOS-RPA: validated ABACUS/PyATB producer -> LibRPA only (qavg, reference-bounded ENABLED)
-Strict-2D GW v2:  SCF -> pyatb -> NSCF -> preprocess -> LibRPA
-Molecular Delta:  ground state -> Sternheimer response -> LibRPA
-Solid Delta:      ground state -> Sternheimer response -> LibRPA
-```
-
-OML explicitly selects reader-v1 even though the inspected ABACUS and LibRPA source defaults are legacy/auto values. It also writes the main mean-field names explicitly: `prefix_eigvecs_scf = KS_eigenvector`, `fn_eigocc_scf = band_out`, and, for GW, `fn_vxc_scf = vxc_out`. Symmetry operations are read from `stru_out`; the old symmetry sidecar files are not required. For SOC cases, do not use the periodic symmetry lane. Keep the ABACUS side on `symmetry = -1` and do not enable the LibRPA symmetry flags.
-
-The agent should decide the lane from the user's files, intent, and system type — then explain what it is doing and why.
-
----
-
-## Documentation map
-
-If you only open three pages, open these:
-
-| Page | What it is for |
-| --- | --- |
-| [`docs/guide/installation.md`](docs/guide/installation.md) | Full install flow for agents and humans |
-| [`docs/guide/chat-guidance.md`](docs/guide/chat-guidance.md) | What the user should say, what the agent should ask, and how the interaction should feel |
-| [`examples/si-k444-gw/README.md`](examples/si-k444-gw/README.md) | A realistic periodic GW walkthrough with final output expectations |
-
-The [NAO band-unfolding guide](docs/guide/nao-band-unfolding.md) documents the
-cutoff-free translation-projector post-processing used for exact
-primitive/supercell PBE, EXX, and diagonal GW comparisons.
-
-Useful supporting material:
-
-| Path | Purpose |
-| --- | --- |
-| `skills/` | Chat-facing skills |
-| `docs/guide/fhi-aims-librpa-qsgw.md` | Supplemental route for `FHI-aims + LibRPA` QSGW/G0W0 cases |
-| `docs/research-siab-first-order-wavefunction-plan.md` | Uniform-grid SH/delta-SH and SIAB first-order-wavefunction research plan |
-| `docs/live-benchmarks/2026-08-13-df-bn-reader-v1-shrink.md` | Live DF reader-v1, symmetry, shrink, and frozen-consumer evidence |
-| `docs/live-benchmarks/2026-08-30-fisherd-v2-admission.md` | Current-stack Fisherd admission evidence for four v2 routes and the evolution scorecard |
-| `docs/live-benchmarks/2026-08-30-fisherd-v3-sternheimer-handoff.md` | Corrected solid and molecular Sternheimer Coulomb handoff evidence |
-| `docs/live-benchmarks/2026-09-02-df-dcu-strict2d-sos-rpa.md` | df_dcu strict-2D SOS-RPA N=8/10/12/16 validation and remaining asymptotic k-convergence boundary |
-| `docs/benchmarks/benchmark-matrix-v1.md` | Route and material-class benchmark coverage, hard evidence, and pending references |
-| `rules/cards/` | Structured experience: scene → symptom → root cause → fix → verify |
-| `templates/` | Workflow templates and plotting helpers |
-| `scripts/` | Preflight, consistency checks, stage reporting, and workflow runners |
-| `references/` | Shared notes such as server-profile conventions |
-| `registry/` | Example runtime profiles and registry-style assets |
-
----
-
-## Example final result
-
-<div align="center">
-  <img src="docs/assets/si-gw-band-paper.png" alt="Si GW band figure" width="860" />
-  <br />
-  <sub>Paper-style GW band figure generated from a chat-driven periodic GW workflow.</sub>
-</div>
-
-### Result pipeline
-
-```text
-chat request
-  -> route selection
-  -> intake / consistency checks
-  -> stage-by-stage execution
-  -> archived run report
-  -> final scientific artifact
-```
-
-This is the shape the project is aiming for: not just “some scripts,” but a workflow that is **explainable**, **checkable**, and **pleasant to drive from chat**.
-
----
-
-## Current MVP scope
-
-- MCP inspection plus bounded one-stage-at-a-time execution for non-SOC periodic GW
-- immutable plan, execution, manifest, attempt, observation, and stage-inspection receipts
-- versioned 100-point benchmark scorecard with non-compensating hard gates and frozen replays
-- route-specific reference benchmarks with machine-evaluated non-compensating scientific gates
-- frozen positive/negative regression suites that report false-pass and false-block counts
-- approved helper-script hashes, executable fingerprints, and safe ambiguous-submission reconciliation
-- new work builds the latest `master_ghj` of ABACUS and LibRPA (gate 1 of `oh-my-librpa`); the registered
-  compatibility profile ABACUS `master_ghj`, LibRPA `v0.7.0`, PyATB `enable_head_wing` stays for reproduction only
-- separate v2 admission profile for current ABACUS/LibRPA/PyATB revisions and four testable routes
-- explicit reader-v1 policy and `stru_out` symmetry validation without legacy sidecars
-- PyATB head/wing validation under `input_dir/pyatb_librpa_df`
-- chat orchestrator skill: `oh-my-librpa`
-- stack-layer routing skill: `oh-my-librpa-abacus-librpa`
-- stack-layer routing skill: `oh-my-librpa-fhi-aims-qsgw`
-- core workflow skills: `abacus-librpa-gw`, `abacus-librpa-rpa`, `abacus-librpa-debug`
-- rule cards for workflow defaults and repair patterns
-- route materialization for molecular GW and generic periodic lanes
-- intake / preflight / consistency helper scripts
-- stage-aware GW and RPA runners
-- Markdown run logging in both run directory and archive
-- self-test after install/update
-- periodic GW plotting helper for compact paper-style figures
-
----
+The strict-2D SOS-RPA route is the one RPA exception with its own profile:
+`abacus-librpa-2026-09-02-strict2d-sos-rpa-v1` with the admission manifest
+`df-dcu-strict2d-sos-rpa-2026-09-02-v1` is a LibRPA-only replay of a validated
+reader-v1 / full-2D-Ewald producer (`nfreq=16`, qavg head/wing, no ABACUS or PyATB
+rerun). Its N=8/10/12/16 series validates the function and numerics but does not
+establish a stable asymptotic k-point convergence law. For production, profile
+`abacus-librpa-2026-09-03-strict2d-sos-rpa-v2` with benchmark
+`strict2d-sos-rpa-mos2-qavg-v1` is `ENABLED` under a reference-bounded four-mesh
+acceptance rule; it makes no asymptotic exponent claim and is not strict-2D GW
+acceptance. Details: `skills/rpa-total/SKILL.md` and
+`docs/live-benchmarks/2026-09-02-df-dcu-strict2d-sos-rpa.md`.
 
 ## Repository layout
 
 ```text
 oh-my-librpa/
-|-- .codex-plugin/plugin.json
-|-- .mcp.json
-|-- bin/oh-my-librpa-mcp
-|-- oml_mcp/
-|-- profiles/
 |-- skills/
-|   |-- oh-my-librpa/
-|   |-- oh-my-librpa-abacus-librpa/
-|   |-- abacus-librpa-gw/
-|   |-- abacus-librpa-rpa/
-|   |-- oh-my-librpa-fhi-aims-qsgw/
-|   `-- abacus-librpa-debug/
-|-- references/
-|-- rules/cards/
-|-- templates/
-|-- scripts/
+|   |-- oh-my-librpa/          entry: gates, defaults, routing; references/, rules/cards/, scripts/, templates/, assets/
+|   |-- gw-* rpa-* bse         route leaves
+|   `-- abacus-* librpa-* ...  tools
+|-- oml_mcp/                   validators, planner, intake, diagnostics (Python); server.py = the read-only MCP server
+|-- scripts/                   check_consistency.sh, intake_preflight.sh, materialize_gw_template.sh, self_test.sh, ...
+|-- profiles/                  registered profile records
+|-- registry/host-profiles/    server environment profile examples
+|-- rules/cards/               mirror of the entry's rule cards
+|-- templates/abacus-librpa-gw/  route templates (mirror of the entry's)
+|-- bin/oh-my-librpa-mcp       MCP launcher
 |-- tests/
-|-- examples/
-|-- registry/
-`-- docs/
+`-- docs/guide/                installation, chat guidance, FHI-aims QSGW, NAO band unfolding
 ```
 
----
+## Documentation
+
+| Page | What it is for |
+|---|---|
+| [`docs/guide/installation.md`](docs/guide/installation.md) | Install flow for agents and humans |
+| [`docs/guide/chat-guidance.md`](docs/guide/chat-guidance.md) | What to say, what the agent should ask |
+| [`docs/guide/fhi-aims-librpa-qsgw.md`](docs/guide/fhi-aims-librpa-qsgw.md) | FHI-aims + LibRPA QSGW/G0W0 supplement |
+| [`docs/guide/nao-band-unfolding.md`](docs/guide/nao-band-unfolding.md) | Cutoff-free primitive/supercell band comparisons |
+| `skills/oh-my-librpa/references/` | Long-form protocol: run-protocol, gw-route, rpa-route, bse-route, the producers, librpa-shared |
 
 ## Design principles
 
-- **Chat-first** — users should not memorize custom workflow commands
-- **Contract-first** — source-derived parameters and artifacts are represented as structured data
-- **Bounded execution** — validation, scheduler observation, stage acceptance, and scientific validity remain separate
-- **Experience-driven** — curated rules are preferred over ad-hoc prompting
-- **Route-aware** — molecule, solid, and 2D cases should not be treated as the same workflow
-- **Extension-friendly** — keep the ABACUS mainline intact while adding supplemental routes for other DFT stacks such as FHI-aims
-- **Safety-first** — fresh run directories, static checks first, no silent overwrite of source data
-- **Report what happened** — every important stage should say what was done, what was observed, and what is next
-- **Reproducible by default** — every conversation, spec, and code version is preserved for post-hoc analysis and quantitative evaluation
-
----
-
-## Safety constraints
-
-- prefer static checks before remote execution
-- every run chain must use a new isolated directory
-- never overwrite original data directories
-- for expensive or long jobs, confirm compute location and resource choice first
-
----
-
-## AITP integration
-
-oh-my-LibRPA is the **domain skill** for the [AITP Research Protocol](https://github.com/bhjia-phys/AITP-Research-Protocol) — a protocol-first research runtime that turns AI agents into disciplined physics collaborators.
-
-- **AITP manages the research lifecycle** (projects, layers, gates, human interaction).
-- **oh-my-LibRPA provides the domain knowledge** (contracts, operations, invariants, routing).
-- They communicate through structured contract files on disk.
-
-Both projects share a commitment to externalized specifications and absolute reproducibility, formalized in the AITP [Externalized Spec Protocol](https://github.com/bhjia-phys/AITP-Research-Protocol/blob/main/research/knowledge-hub/EXTERNALIZED_SPEC_PROTOCOL.md).
-
-For the full integration guide, see [`docs/aitp-integration.md`](docs/aitp-integration.md).
-
-The domain manifest is at [`registry/domain-manifest.abacus-librpa.json`](registry/domain-manifest.abacus-librpa.json).
-
----
-
-## One-line pitch
-
-> **oh-my-LibRPA turns ABACUS + LibRPA workflow knowledge into a chat-native, route-aware, safety-conscious agent layer.**
+- Chat-first: the user describes the system and the intent; the agent picks the leaf.
+- Experience-driven: every rule in a skill has a measured failure behind it, and
+  lands in both the skill text and a machine check.
+- Route-aware: an atom, a supercell, a 2D insulator and a 3D metal are not the
+  same workflow.
+- Bounded: validation, scheduler state and scientific validity stay separate.

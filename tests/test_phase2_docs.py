@@ -35,15 +35,17 @@ class PhaseTwoDocumentationTest(unittest.TestCase):
             "oh-my-librpa-mcp-test",
             "stable skills lane",
             "nspin=2",
-            "19 MCP tools",
-            "inspect_admission_manifest",
-            "inspect_route_benchmark",
-            "evaluate_route_benchmark",
-            "evaluate_route_benchmark_suite",
+            "10 MCP tools",
+            "validate_case",
+            "plan_case",
+            "ingest_case",
+            "inspect_profile",
+            "inspect_reader_v1",
+            "run_diagnostic_battery",
+            "score_run_steps",
+            "inspect_coulomb_matrix",
             "inspect_grid_coulomb_consistency",
             "inspect_sternheimer_comparison",
-            "evaluate_admission",
-            "propose_evolution_candidate",
             "abacus-master-ghj-librpa-0.7.0-pyatb-headwing-2026-08",
             "abacus-librpa-2026-08-30-v2",
             "abacus-librpa-2026-08-30-v3",
@@ -52,8 +54,11 @@ class PhaseTwoDocumentationTest(unittest.TestCase):
             "v1_sternheimer_coulomb_iq_",
             "TESTABLE",
             "not promoted automatically",
+            "option_dielect_func = 53",
         ):
             self.assertIn(phrase, text)
+        for retired in ("inspect_admission_manifest", "evaluate_route_benchmark", "propose_evolution_candidate", "prepare_run", "submit_stage"):
+            self.assertNotIn(retired, text)
 
     def test_version_metadata_is_consistent(self):
         plugin = json.loads((REPOSITORY / ".codex-plugin" / "plugin.json").read_text())
