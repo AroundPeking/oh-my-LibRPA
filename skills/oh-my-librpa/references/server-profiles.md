@@ -102,6 +102,34 @@ export UCX_TLS=tcp,self
 
 - Treat the TCP provider setting as a 60.245 runtime workaround for a proven bootstrap/provider failure, not as a LibRPA GW default.
 
+## M9 Build & Linkage Guardrails (GCC + oneAPI MKL + OpenMPI)
+
+When building or running LibRPA on `bscc-m9` with GCC 14.2 (`libgomp`) + OpenMPI 4.1.8 + Intel MKL:
+
+- **Use genuine oneAPI MKL, never `~/ghj_ml_gw/mkl`**: `~/ghj_ml_gw/mkl/lib/libmkl_gnu_thread.so` is an identical copy of `libmkl_intel_thread.so` (`SONAME: libmkl_intel_thread.so.2`), which silently pulls `libiomp5.so` into a `libgomp` binary. Use the system oneAPI installation instead:
+  - `MKLROOT=/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/2024.1` (verified `SONAME: libmkl_gnu_thread.so.2`)
+- **Prevent GreenX from pulling system BLAS/LAPACK (OpenBLAS hijack)**: bundled GreenX calls `find_package(BLAS/LAPACK)` independently. Always pass `-DBLA_VENDOR=Intel10_64lp` and align `MKL_INTEL` with `gfortran`:
+  ```bash
+  G=/publicfs10/fs10-share/soft/share-soft/gcc/gcc-14.2.0/install
+  O=/publicfs10/fs10-share/soft/share-soft/openmpi/openmpi-4.1.8/install-new
+  MKL24=/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/2024.1
+  export PATH="$G/bin:$O/bin:/usr/bin:/bin"
+  export LD_LIBRARY_PATH="$G/lib64:$MKL24/lib:$O/lib"
+  export MKLROOT="$MKL24"
+  export CC="$G/bin/gcc" CXX="$G/bin/g++" FC="$G/bin/gfortran"
+  cmake .. -DCMAKE_BUILD_TYPE=Release \
+    -DMKLROOT="$MKL24" \
+    -DBLA_VENDOR=Intel10_64lp \
+    -DMKL_INTEL="$MKL24/lib/libmkl_gf_lp64.so"
+  ```
+- **Never add `-liomp5` and never put `~/ghj_ml_gw/goodlib` (OpenBLAS) in `LD_LIBRARY_PATH`** for pure-MKL LibRPA builds or runs.
+- **Mandatory post-build `ldd` gate** (must pass before running any production job; see `rules/cards/librpa-build-linkage.yml`):
+  ```bash
+  ldd ./chi0_main.exe | grep -iE "mkl|blas|lapack|omp"
+  ! ldd ./chi0_main.exe | grep -iE "libiomp5|mkl_intel_thread|openblas|liblapack\.so|libblas\.so"
+  ```
+- **Do not mask linkage bugs with `MKL_NUM_THREADS=1`**: once the `ldd` gate passes, keep full multithreaded MKL alongside OpenMP (`OMP_MAX_ACTIVE_LEVELS=1` to avoid nested oversubscription).
+
 ## Submission discipline
 
 - always use a fresh isolated run directory

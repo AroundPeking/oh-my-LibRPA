@@ -1,0 +1,18 @@
+- id: librpa-build-linkage-902
+  scene: Building LibRPA with GCC/gfortran + Intel MKL + OpenMPI (including bundled GreenX) on HPC clusters such as M9
+  symptom: Multithreaded MKL eigensolver (pdsyev/pzheev) returns non-orthogonal eigenvectors (||Z||_F^2 != n) or segfaults (RC=139), breaking Wing_lambda Gram symmetry and triggering strict-2D screening failures, while MKL_NUM_THREADS=1 appears to hide the bug
+  root_cause: Mixed math/OpenMP linkage in chi0_main.exe — (1) libgomp + libiomp5 runtime clash caused by linking libmkl_intel_thread / -liomp5 or a fake libmkl_gnu_thread.so copied from libmkl_intel_thread.so; (2) GreenX's internal find_package(BLAS/LAPACK) pulling system /usr/lib64/liblapack.so and libblas.so before MKL, which LD_LIBRARY_PATH then resolves to OpenBLAS and hijacks MKL ScaLAPACK BLAS/LAPACK symbols; (3) mixing libmkl_gf_lp64 and libmkl_intel_lp64 interfaces
+  fix:
+    - Always point MKLROOT to a genuine Intel oneAPI MKL installation and verify via `readelf -d $MKLROOT/lib/libmkl_gnu_thread.so | grep SONAME` that SONAME is `libmkl_gnu_thread.so.2` (never `libmkl_intel_thread.so.2`)
+    - Match the MKL threading and interface layers strictly to the compiler: for GCC/gfortran (`libgomp`), use `libmkl_gf_lp64` + `libmkl_gnu_thread` + `libmkl_core`, and never add `-liomp5` to `CMAKE_CXX_STANDARD_LIBRARIES` or linker flags
+    - Pass `-DMKLROOT=<oneAPI_MKL_root> -DBLA_VENDOR=Intel10_64lp -DMKL_INTEL=<oneAPI_MKL_root>/lib/libmkl_gf_lp64.so` to CMake so bundled GreenX resolves BLAS/LAPACK to MKL rather than `/usr/lib64/libblas.so` or `/usr/lib64/liblapack.so`
+    - Do not place OpenBLAS-containing directories (such as `$HOME/ghj_ml_gw/goodlib`) in `LD_LIBRARY_PATH` when building or running pure-MKL LibRPA executables
+    - Never use global `MKL_NUM_THREADS=1` as a permanent fix for eigensolver corruption; fix the build linkage first so full multithreaded MKL runs cleanly
+  verify:
+    - Run `ldd chi0_main.exe | grep -iE "mkl|blas|lapack|omp|elpa"` with the exact runtime `LD_LIBRARY_PATH` immediately after every build
+    - Fail the build if any forbidden library appears: `libiomp5`, `libmkl_intel_thread`, `libopenblas`, `liblapack.so`, `libblas.so`
+    - Confirm only a single OpenMP runtime (`libgomp.so.1` for GCC builds) and a single MKL LP64 interface (`libmkl_gf_lp64.so.2` for GCC/gfortran builds) are linked
+    - Confirm `driver/CMakeFiles/rpa_exe.dir/link.txt` contains no `/usr/lib64/liblapack.so`, `/usr/lib64/libblas.so`, or `-liomp5`
+  applies_to:
+    mode: gw
+    system_type: solid
