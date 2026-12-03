@@ -106,13 +106,16 @@ export UCX_TLS=tcp,self
 
 When building or running LibRPA on `bscc-m9` with GCC 14.2 (`libgomp`) + OpenMPI 4.1.8 + Intel MKL:
 
-- **Use genuine oneAPI MKL, never `~/ghj_ml_gw/mkl`**: `~/ghj_ml_gw/mkl/lib/libmkl_gnu_thread.so` is an identical copy of `libmkl_intel_thread.so` (`SONAME: libmkl_intel_thread.so.2`), which silently pulls `libiomp5.so` into a `libgomp` binary. Use the system oneAPI installation instead:
-  - `MKLROOT=/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/2024.1` (verified `SONAME: libmkl_gnu_thread.so.2`)
+- **Use the standalone MKL subdirectory `mkl/2024.1`, never `~/ghj_ml_gw/mkl` and never the unified oneAPI prefix `.../2024.1`**:
+  - `~/ghj_ml_gw/mkl/lib/libmkl_gnu_thread.so` is an identical copy of `libmkl_intel_thread.so` (`SONAME: libmkl_intel_thread.so.2`), which silently pulls `libiomp5.so` into a `libgomp` binary.
+  - The unified oneAPI prefix `/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/2024.1/include/` contains Intel MPI's `mpi.h`, which shadows OpenMPI's `mpi.h` and causes an immediate `MPI_Comm_rank` segfault (`0x440000e8`) at startup!
+  - Use the standalone MKL root instead (verified `SONAME: libmkl_gnu_thread.so.2` and no `mpi.h`):
+    - `MKLROOT=/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/mkl/2024.1`
 - **Prevent GreenX from pulling system BLAS/LAPACK (OpenBLAS hijack)**: bundled GreenX calls `find_package(BLAS/LAPACK)` independently. Always pass `-DBLA_VENDOR=Intel10_64lp` and align `MKL_INTEL` with `gfortran`:
   ```bash
   G=/publicfs10/fs10-share/soft/share-soft/gcc/gcc-14.2.0/install
   O=/publicfs10/fs10-share/soft/share-soft/openmpi/openmpi-4.1.8/install-new
-  MKL24=/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/2024.1
+  MKL24=/publicfs10/fs10-share/soft/share-soft/oneAPI/2024.1.0.596/mkl/2024.1
   export PATH="$G/bin:$O/bin:/usr/bin:/bin"
   export LD_LIBRARY_PATH="$G/lib64:$MKL24/lib:$O/lib"
   export MKLROOT="$MKL24"
