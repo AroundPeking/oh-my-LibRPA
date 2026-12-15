@@ -128,14 +128,67 @@ def _as_int(value: str | None) -> int | None:
         return None
 
 
+def _crpa_dielect_finding(keys: dict[str, str], standalone: bool) -> Finding | None:
+    # master_ghj, src/core/crpa_task.cpp, prepare_crpa_task_model.
+    # Only standalone screening requires full Coulomb in both channels.
+    if standalone and (
+        _as_bool(keys.get("use_fullcoul_eps", "t")) is not True
+        or _as_bool(keys.get("use_fullcoul_wc", "f")) is not True
+    ):
+        return Finding(
+            "librpa.input.dielect", "FAIL",
+            "Standalone cRPA screening requires full Coulomb for both epsilon and Wc.",
+            "Set use_fullcoul_eps = t and use_fullcoul_wc = t.",
+        )
+    optical = _as_bool(keys.get("replace_w_head", "f"))
+    option = _as_int(keys.get("option_dielect_func", "0"))
+    strict_2d = _as_bool(keys.get("use_2d_dielectric"))
+    if (optical, option) not in {(False, 0), (True, 3)} or (optical and strict_2d):
+        return Finding(
+            "librpa.input.dielect", "FAIL",
+            "cRPA screening requires no correction or 3D analytic head and wings.",
+            "Check replace_w_head and option_dielect_func together (f/0 or t/3 with use_2d_dielectric = f).",
+        )
+    return None
+
+
 def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
     dielect = _as_int(keys.get("option_dielect_func"))
     fullcoul = _as_bool(keys.get("use_fullcoul_wc"))
+    task = keys.get("task", "").lower()
+    standalone = task == "crpa"
+    coupled = _as_bool(keys.get("crpa_enabled"))
+    if standalone or coupled:
+        analysis = _as_bool(keys.get("crpa_analysis_only"))
+        if coupled and (task not in {"g0w0", "g0w0_band", "qsgw"} or analysis):
+            return Finding(
+                "librpa.input.crpa", "FAIL",
+                "crpa_enabled requires a GW task with screening.",
+                "Choose standalone task = crpa without crpa_enabled, or enable screening alongside GW.",
+            )
+        if standalone and analysis:
+            return None
+        if standalone and "crpa_analysis_only" not in keys and keys.get("crpa_model_file", "none") != "none":
+            return Finding(
+                "librpa.input.dielect", "WARN",
+                "Check crpa_analysis_only in the external model before deciding the screening requirements.",
+                "Set the effective value explicitly in librpa.in to audit standalone screening.",
+            )
+        if dimension == "2d":
+            return Finding(
+                "librpa.input.dielect", "FAIL",
+                "The OML strict-2D optical route is incompatible with cRPA screening.",
+                "Review the screening model and supported driver routes before launch.",
+            )
+        finding = _crpa_dielect_finding(keys, standalone)
+        if finding or standalone:
+            return finding
+        # Coupled U must also satisfy the GW route's Coulomb checks.
     if dimension == "3d":
         # QSGW has a legitimate head-only prescription (LibRPA driver docs: option 4
         # uses the native velocity for the existing analytic head-only correction), and
         # LibRPA's own regression input qsgw_aims_Si_k333_headonly_libri carries it.
-        if dielect == 4 and keys.get("task", "").strip() != "qsgw":
+        if dielect == 4 and task != "qsgw":
             return Finding(
                 "librpa.input.dielect",
                 "FAIL",
@@ -260,6 +313,37 @@ def audit_librpa_in(
             )
         )
 
+    task = keys.get("task", "").lower()
+    needs_replicated = task in {"qsgw", "crpa"} or _as_bool(keys.get("crpa_enabled"))
+    if needs_replicated and _as_bool(keys.get("use_kpara_scf_eigvec")):
+        findings.append(Finding(
+            "librpa.input.replicated", "FAIL",
+            "QSGW and cRPA require replicated SCF eigenvectors, including coupled calculations.",
+            "Set use_kpara_scf_eigvec = f and check per-rank memory.",
+        ))
+    if task == "qsgw":
+        if _as_bool(keys.get("qsgw_update_hartree", "t")) and not (
+            keys.get("prefix_coul_hartree") and keys.get("prefix_lri_coeff_hartree")
+        ):
+            findings.append(Finding(
+                "librpa.input.hartree", "WARN",
+                "QSGW Hartree feedback defaults on and requires both dedicated prefixes before launch.",
+                "Check prefix_coul_hartree and prefix_lri_coeff_hartree against the export.",
+            ))
+        if _as_bool(keys.get("replace_w_head")):
+            option = _as_int(keys.get("option_dielect_func"))
+            if option not in {3, 4}:
+                findings.append(Finding(
+                    "librpa.input.qsgw_optics", "FAIL",
+                    "QSGW head replacement accepts option_dielect_func = 3 or 4.",
+                    "Check the head and wing model and matching velocity files.",
+                ))
+            elif option == 3 and keys.get("qsgw_headwing_velocity") not in {"current_hr", "rotate_reference"}:
+                findings.append(Finding(
+                    "librpa.input.qsgw_optics", "FAIL" if "qsgw_headwing_velocity" in keys else "WARN",
+                    "QSGW wings require an explicit velocity choice before launch.",
+                    "Set qsgw_headwing_velocity to current_hr or rotate_reference with its matching inputs.",
+                ))
     dielect = _dielect_finding(dimension, keys)
     if dielect is not None:
         findings.append(dielect)

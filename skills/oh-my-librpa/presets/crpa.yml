@@ -1,16 +1,21 @@
 leaf: crpa
 base: solid
 system_type: solid
-title: Constrained RPA (standalone task crpa, or U evaluation during g0w0/qsgw)
-blocks: [Driver, Constrained RPA, Response function]
+title: Standalone constrained RPA on the 3D solid template
+blocks: [Driver, Common Settings, Coulomb Matrices, Constrained RPA, Response function]
 librpa_in:
   task: crpa
+  use_kpara_scf_eigvec: f
+  use_fullcoul_eps: t
+  use_fullcoul_wc: t
 remove: []
 abacus_input: {}
 notes:
-  - "Scope and rules are LibRPA's own for now: docs/user_guide/crpa.md in the LibRPA checkout (31 driver parameters: crpa_enabled with g0w0/qsgw, correlated and ligand species, parent and output orbitals, response windows, tracking, analysis and output formats)."
-  - crpa_enabled requires task = g0w0 or task = qsgw; standalone screening uses task = crpa.
-  - OML does not yet set cRPA physics rules; do not invent them here.
+  - "Supply the overlap, species and reviewed model selections in skills/crpa/SKILL.md."
+  - "For coupled U keep the GW task and its Coulomb settings. Do not apply this preset."
 reasons:
   task: the standalone cRPA task
+  use_kpara_scf_eigvec: the local frame requires replicated SCF eigenvectors
+  use_fullcoul_eps: standalone cRPA builds the dielectric with the full interaction
+  use_fullcoul_wc: standalone cRPA also requires full Coulomb for screening
 source: LibRPA docs/user_guide/crpa.md; skills/crpa/SKILL.md

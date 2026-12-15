@@ -70,6 +70,12 @@ class PresetFilesTest(unittest.TestCase):
                     self.assertEqual(get("replace_w_head"), [])
                 if leaf in {"qsgw", "crpa"}:
                     self.assertEqual(get("task"), [leaf])
+                    self.assertEqual(get("use_kpara_scf_eigvec"), ["f"])
+                if leaf == "crpa":
+                    self.assertEqual(get("use_fullcoul_eps"), ["t"])
+                    self.assertEqual(get("use_fullcoul_wc"), ["t"])
+                if leaf == "gw-solid-insulator-3d":
+                    self.assertEqual(get("use_kpara_scf_eigvec"), ["t"])
                 self.assertNotIn("use_scalapack", text)
                 self.assertNotIn("use_cholesky", text)
 
@@ -77,7 +83,7 @@ class PresetFilesTest(unittest.TestCase):
 class PresetApplicationTest(unittest.TestCase):
     def test_shell_and_python_apply_the_same_preset(self):
         for leaf in ("gw-supercell-3d", "gw-solid-insulator-2d", "gw-solid-metal-2d", "gw-solid-metal-3d",
-                     "gw-atom-molecule", "rpa-total"):
+                     "gw-atom-molecule", "rpa-total", "qsgw", "crpa"):
             with self.subTest(leaf=leaf), tempfile.TemporaryDirectory() as tmp:
                 case = pathlib.Path(tmp) / "case"
                 system_type = "molecule" if leaf == "gw-atom-molecule" else ("2D" if leaf.endswith("-2d") else "solid")

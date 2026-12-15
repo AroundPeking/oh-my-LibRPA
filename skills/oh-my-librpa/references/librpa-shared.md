@@ -1,6 +1,8 @@
-# After the output files: checks and LibRPA, the same for every leaf
+# Shared checks after the producer export
 
-Whatever produced the mean field (ABACUS or FHI-aims), the route leaves differ only in the keys listed under "What is fixed here". From the reader-v1 files onward this page applies to all of them.
+For [QSGW](../../qsgw/SKILL.md) and [cRPA](../../crpa/SKILL.md), use the
+task guide for input keys and static checks. The checks below cover the
+ordinary GW and RPA routes. Keep the actual task when auditing a case.
 
 ## Static checks (entry gate 4)
 

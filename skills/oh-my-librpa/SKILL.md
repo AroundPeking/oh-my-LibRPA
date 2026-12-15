@@ -83,10 +83,10 @@ specification. Each one has a measured failure behind it:
 3. **Inputs.** `bash "$S/scripts/materialize_gw_template.sh" --case-dir <new empty
    dir> --system-type <molecule|solid|2D>`. Never from memory, never an old run.
 4. **Static checks — zero FAIL before any `sbatch`.**
-   `bash "$S/scripts/check_consistency.sh" <case_dir> --mode gw|rpa --system-type
-   molecule|solid|2D`, then `validate_case` from `oml_mcp.validators` (spellings
-   `atom|molecule|solid|2d`). A `geometry.in` makes the Python check read the case
-   as FHI-aims; an ABACUS case must not contain one.
+   For GW/RPA run `bash "$S/scripts/check_consistency.sh" <case_dir> --mode gw|rpa
+   --system-type molecule|solid|2D`, then `oml_mcp.validators.validate_case`
+   (`atom|molecule|solid|2d`). Keep aims `geometry.in` out of ABACUS cases.
+   For QSGW or cRPA follow the leaf's task checks.
 5. **Submit.** `bash "$S/scripts/intake_preflight.sh" <case_dir> ...`, the
    duplicate-job check, and `librpa-openmp-mkl-threading` for MPI/OpenMP/MKL.
    Record host, partition, job id, run directory.
