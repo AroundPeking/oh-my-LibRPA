@@ -29,6 +29,62 @@ class LibrpaInputAuditTest(unittest.TestCase):
         self.assertTrue(report.ok, [f.to_dict() for f in report.findings])
         self.assertEqual(report.findings[0].status, "PASS")
 
+    def test_replicated_states_for_qsgw_and_crpa(self):
+        for task in ("qsgw", "crpa", "g0w0\ncrpa_enabled = true"):
+            with self.subTest(task=task):
+                text = f"task = {task}\nuse_kpara_scf_eigvec = t\n"
+                report = audit_librpa_in(_write(self.root, text), dimension="3d")
+                self.assertIn("librpa.input.replicated", [f.gate_id for f in report.findings if f.status == "FAIL"])
+        self.assertTrue(audit_librpa_in(
+            _write(self.root, "task = g0w0\nuse_kpara_scf_eigvec = t\n"), dimension="3d"
+        ).ok)
+
+    def test_full_coulomb_belongs_to_standalone_screening(self):
+        full = "use_fullcoul_eps = t\nuse_fullcoul_wc = t\n"
+
+        def check(text):
+            return audit_librpa_in(_write(self.root, text), dimension="3d")
+
+        self.assertTrue(check("task = crpa\n" + full).ok)
+        self.assertFalse(check("task = crpa\n").ok)  # Wc defaults to cut.
+        external = "task = crpa\ncrpa_model_file = model.in\n"
+        self.assertEqual(check(external).findings[0].status, "WARN")
+        self.assertFalse(check(external + "crpa_analysis_only = false\n").ok)
+        for key in ("eps", "wc"):
+            self.assertFalse(check("task = crpa\n" + full.replace(f"_{key} = t", f"_{key} = f")).ok)
+        self.assertTrue(check("task = crpa\ncrpa_analysis_only = t\nuse_fullcoul_wc = f\n").ok)
+        self.assertFalse(check("task = crpa\ncrpa_enabled = t\n" + full).ok)
+        self.assertFalse(check("task = g0w0\ncrpa_enabled = t\ncrpa_analysis_only = t\n").ok)
+        self.assertTrue(check("task = g0w0\ncrpa_enabled = t\nuse_fullcoul_wc = f\n").ok)
+        self.assertFalse(check("task = g0w0\ncrpa_enabled = t\n" + full).ok)
+
+    def test_strict_2d_gw_switches_do_not_supply_crpa_wings(self):
+        text = ("task = crpa\nreplace_w_head = t\noption_dielect_func = 3\n"
+                "use_fullcoul_wc = t\nuse_2d_dielectric = t\n")
+        self.assertFalse(audit_librpa_in(_write(self.root, text), dimension="2d").ok)
+        self.assertTrue(audit_librpa_in(_write(self.root, text + "crpa_analysis_only = t\n"), dimension="2d").ok)
+
+    def test_crpa_optics_also_apply_to_coupled_screening(self):
+        for case in ("task = crpa\nuse_fullcoul_wc = t\n", "task = g0w0\ncrpa_enabled = t\n"):
+            for head, option, two_d, valid in (
+                ("f", 0, "f", True), ("t", 3, "f", True), ("f", 3, "f", False),
+                ("t", 4, "f", False), ("t", 53, "f", False), ("t", 3, "t", False),
+            ):
+                with self.subTest(case=case, head=head, option=option, two_d=two_d):
+                    text = case + f"replace_w_head = {head}\noption_dielect_func = {option}\nuse_2d_dielectric = {two_d}\n"
+                    self.assertEqual(audit_librpa_in(_write(self.root, text), dimension="3d").ok, valid)
+
+    def test_qsgw_starting_point_and_velocity(self):
+        base = "task = qsgw\nreplace_w_head = t\noption_dielect_func = "
+        report = audit_librpa_in(_write(self.root, base + "3\n"), dimension="3d")
+        self.assertEqual({f.gate_id for f in report.findings if f.status == "WARN"},
+                         {"librpa.input.hartree", "librpa.input.qsgw_optics"})
+        for option, velocity, valid in ((3, "current_hr", True), (3, "rotate_reference", True),
+                                        (3, "reference", False), (4, "reference", True), (6, "current_hr", False)):
+            with self.subTest(option=option, velocity=velocity):
+                text = base + f"{option}\nqsgw_headwing_velocity = {velocity}\nqsgw_update_hartree = false\n"
+                self.assertEqual(audit_librpa_in(_write(self.root, text), dimension="3d").ok, valid)
+
     def test_dump_alias_is_rejected(self):
         path = _write(
             self.root,

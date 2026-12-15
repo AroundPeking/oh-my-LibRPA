@@ -74,8 +74,16 @@ with zero FAIL, submission, result), the defaults a case must satisfy
 (`nbands` = basis count, `nfreq 16`, `scf_thr 1e-6`, `scf_nmax 150`), and the
 routing table above. Load it first, every turn. `oml-index` is the outer lookup:
 by material, dimension, gap and situation it names the one leaf to load, the
-producer page, and the tools; `qsgw` and `crpa` are thin leaves on top of a GW
-leaf that set the LibRPA task and point to LibRPA's own guides.
+producer page, and the tools. Two guides build on the producer setup.
+
+- [QSGW](skills/qsgw/SKILL.md) covers full Vxc, Hartree and velocity inputs,
+  iteration checks, direct bands and restart.
+- [cRPA](skills/crpa/SKILL.md) walks through orbital analysis, the response
+  and projection windows, standalone screening and U alongside GW.
+
+Both presets are starting points. Complete the task-specific choices and
+file checks in the guide before launching. The generic `validate_case` task
+selector accepts GW and RPA only.
 
 Each route leaf has a minimal preset, `skills/oh-my-librpa/presets/<leaf>.yml`:
 only the `librpa.in` and ABACUS INPUT keys that differ from the template, each
