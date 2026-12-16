@@ -23,6 +23,7 @@ An ordinary periodic 3D cell whose PBE band structure has no gap. The solid chai
 - Acceptance: `Wing_lambda diagnostics` exactly once in the rank-0 log; both `v1_coulomb_full_iq_*` and `v1_coulomb_cut_iq_*` present; adjacent-k QP-correction steps below 0.05 eV within +/-1 eV of the Fermi level on the replayed band; frontier-bandwidth GW/PBE ratio inside 1.0-1.3; native and replayed outputs labelled separately, neither smoothed nor re-rooted.
 
 - Leave `use_2d_dielectric = f`, and never set `out_librpa_3d_coulomb_method direct_reciprocal` (early return, cut prefix only).
+- On `df_dcu` (HIP/DCU builds without ELPA): enable GPU acceleration with `use_gpu_replace_scalapack = t`, `linear_algorithm = ddla`, and `eigensolver_method = scalapack` (mandatory because `ddla::pheevd` SIGSEGVs on DCU; `resolve_linear_algebra_options` in `master_ghj` enforces this). Run with `MKL_NUM_THREADS=1`, `OMP_NUM_THREADS=7`, `ulimit -c 0`, `LIBRI_CHI0_LAYOUT=original`, `LIBRI_EXX_LAYOUT=original`, and `libri_chi0_collect_max_bytes = 2147483648`. For memory-heavy 3D d-band metals (e.g., fcc Cu), scale out while preserving a square BLACS grid (4 nodes x 4 DCU = 16 ranks, never 8). See `references/metal-branches.md` (DCU GPU production recipe).
 
 ## Protocol
 

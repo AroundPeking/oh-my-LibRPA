@@ -18,6 +18,7 @@ Periodic in two directions, vacuum in the third, PBE gap = 0. A 2D metal is the 
 - Keep the spacer at its converged value; do not trade it for a different k mesh inside one comparison.
 - "metallic static 2D Schur 1/q coefficient is not positive real": the 1/q coefficient at Gamma is real by construction; a relative imaginary part near 1e-8 under a real part of order 1e2 is numerical, and whatever imaginary part survives comes from the input chi0. Read the diagnostic it prints before changing anything.
 - Doped 2D systems inherit the whole contract; neutral 2D metals need no `nelec_delta` but keep every other item.
+- On `df_dcu` (HIP/DCU): apply the same `use_gpu_replace_scalapack = t`, `linear_algorithm = ddla`, `eigensolver_method = scalapack` + `MKL_NUM_THREADS=1`, `ulimit -c 0` recipe documented in `gw-solid-metal-3d/references/metal-branches.md`.
 
 ## Protocol
 
