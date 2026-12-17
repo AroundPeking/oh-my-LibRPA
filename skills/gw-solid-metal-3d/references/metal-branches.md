@@ -50,13 +50,21 @@ Verified on bcc Na (`8x8x8`, QZTP 42 AOs, `n_abf = 208`, `nfreq = 45`, `ntau = 8
     `Thermal Wc q->R` / `Build real-space correlation self-energy`. Scale to
     **4 nodes x 4 DCU = 16 MPI ranks** (`4x4` square grid, 400 GiB total host RAM),
     never 2 nodes x 4 DCU = 8 ranks (`2x4` aborts at thermal `Wc`).
-- **Post-processing & database archiving**:
-  - High-energy virtual states (`> 65 eV` above $E_F$) can show Pade AC outliers
-    with `n_params_anacon = -1`; solve $\mu_{\text{QP}}$ on smooth physical bands
-    only (or replay `self_energy_omega.dat` with all-frequency 2-pole SK rational
-    fit `AnalyContTwoPole`).
-  - Archive metal records under `material_class: "metal"` reporting `metal_band_width`
-    (path span of Fermi-crossing bands) and per-method database-style frontier SVGs
-    (`ks_frontier.svg`, `gw_frontier.svg`) referenced to the PBE Fermi level.
+- **One-shot dense band-structure workflow (no two-pass recomputation)**:
+  - Always prepare the dense high-symmetry k-path **before** running LibRPA:
+    1. Converged SCF (`calculation = scf`, `smearing_method = fd`, matched `smearing_sigma`).
+    2. SCF-mesh `rpa = 1` NSCF (`OUT.librpa/`) **and** dense-path band NSCF (`calculation = nscf`, `symmetry = -1`, `init_chg = file`, `out_band = 1`, `out_wfc_lcao = 1`, `out_mat_xc = 1`, `KPT` in `Line` mode).
+    3. Run `preprocess_abacus_for_librpa_band.py` to populate `band_kpath_info`, `band_out`, `KS_eigenvector_band`, and `vxc_band_out` inside `OUT.librpa/`.
+    4. Run LibRPA once with `task = g0w0` (whenever `band_kpath_info` is present in `input_dir`, `task = g0w0` computes SCF-mesh $\chi_0$/$W_c$ once and automatically emits both SCF-mesh `energy_qp` and dense-path `GW_band_spin_1.dat` + `KS_band_spin_1.dat`; no deprecated `g0w0_band` alias needed).
+- **Verified `df_dcu` metal production benchmarks (`master_ghj`, `fd_matsubara`, `nfreq = 45`, `ntau = 89`)**:
+  - 3D bcc Na (`8x8x8`, 42 AOs, 208 ABFs, 101 band kpts): `1 node x 4 DCU`, `02:04:30`, $W_{\text{occ}}: 3.364 \to 3.012\text{ eV}$ (`89.5%`).
+  - 3D fcc Cu (`8x8x8`, 44 AOs, 263 ABFs, 101 band kpts): `4 nodes x 4 DCU` (`4x4` BLACS), `04:06:41`, $\Gamma_1: -9.376 \to -9.841\text{ eV}$, $X_5: -1.332 \to -1.132\text{ eV}$.
+  - 2D In (`12x12x1`, 82 AOs, 414 ABFs, 61 band kpts, `use_2d_dielectric = t`): `1 node x 4 DCU`, `02:27:01`, $W_{\text{occ}}: 7.077 \to 7.259\text{ eV}$.
+  - 2D Sn / stanene (`12x12x1`, 82 AOs, 414 ABFs, 61 band kpts, no SOC): `1 node x 4 DCU`, `02:34:43`, $K$ Dirac pinned at `0.000 eV`, $M$ gap `1.553 -> 1.762 eV`.
+  - 2D 1T-$\text{TiSe}_2$ (`8x8x1`, 126 AOs, `use_2d_dielectric = t`, no SOC): `4 nodes x 4 DCU`, `02:59:48`, PBE semimetal (`-0.466 eV`, inverted at $\Gamma$) $\to$ $G_0W_0$ indirect semiconductor (`+0.734 eV`).
+- **Post-processing & `LibRPA-database` archiving rules for metals**:
+  - High-energy virtual states (`> 15–65 eV` above $E_F$) can exhibit Pade AC poles with `n_params_anacon = -1` that shoot back into the frontier plotting window. When rendering database frontier SVGs (`ks_frontier.svg`, `gw_frontier.svg`), select bands by **KS energy window only** (`ks_in_window`, never `ks_in_window OR gw_in_window`), match `scripts/plot_bands.py` (`METHOD_STYLE`, `plot_bands.grid_path_kpoints` for SCF-mesh overlay dots), and visually inspect rasterized SVGs before pushing.
+  - Solve $\mu_{\text{QP}}$ on smooth physical bands only (or replay `self_energy_omega.dat` with all-frequency 2-pole SK rational fit `AnalyContTwoPole`).
+  - Archive metal records under `material_class: "metal"` with `key: "metal_band_width"` (include both `"fermi"` and `"band"` in `definition`). Omit `EXX_band_spin_1.dat` from `record.json` `files` unless an EXX property is also reported. When updating figures on an already-externalized record, remove stale `tier: "referenced"` and `external_url` entries so GitHub Pages serves the regenerated local SVGs.
 
 
