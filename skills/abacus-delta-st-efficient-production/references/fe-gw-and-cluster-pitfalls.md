@@ -63,11 +63,12 @@ Hard-won lessons from `3×3` hBN+H$_2$O FE $\Delta$-ST RPA (`230,400` DOFs, `nch
   - Verify `sternheimer_abacus_st_smoke.cpp` checks `nrotk >= 1` (not `> 1`) so pure Time-Reversal Symmetry (`mult=2` pairs) activates even for $C_1$ adsorption geometries.
   - On hexagonal tensor-product FE meshes, `op_preserves_fe_mesh` only accepts signed permutation matrices in fractional coordinates; align any $C_s$ adsorbate mirror plane to the $\mathbf{a}_1 \leftrightarrow \mathbf{a}_2$ bisector (`[0 1; 1 0]`) rather than perpendicular to $\mathbf{a}_1$ (`[-1 1; 0 1]`).
 
-## 7. Strict-2D $\Gamma$ Consistency: Never Cross-Subtract `task = rpa` and `task = sternheimer_rpa`
+## 7. Unified RPA & Sternheimer RPA $\Gamma$ Head/Wing (`option_dielect_func = 53`)
 
-- **Trap**: In strict-2D calculations, `task = sternheimer_rpa` uses `v1_sternheimer_coulomb_iq_1` (analytic strict-2D regularized Coulomb), `rpa_headwing_body_start = -1`, and the external fixed minimax frequency grid (`frequencies_minimax_*.dat`, e.g., `max = 33.95 Ha`). By contrast, `task = rpa` (SOS) rejects `rpa_headwing_body_start = -1` (forcing `body_start = 0`, which drops/replaces mode 0 again) and builds per-system internal GreenX minimax grids (`max ≈ 13.5–15.8 Ha`).
-- **Measured Impact (`3×3` hBN+H$_2$O)**:
-  - Standalone `sternheimer_rpa` (`ads - slab - h2o`, all on `sternheimer_rpa`) is **internally consistent** (`-90.99 meV` vs `-92 meV` VASP PW).
-  - Cross-subtracting `FE(sternheimer_rpa) - SOS(task=rpa)` at $\Gamma$ introduces a `~5.7 meV` frequency/head-wing mismatch (and `>40 meV` if unregularized `v1_coulomb_full_iq_1` is used).
-  - Even after removing that mismatch, `1×1×1` ($\Gamma$-only) FE BSIE vs `3×3×1` FE BSIE retains `~5.1 meV` of genuine BZ dispersion (`SOS(3×3) + BSIE(1×1×1) = -101.74 meV`, total error `-10.76 meV`). For 1–2 meV physisorption accuracy, use full 5-$q$ `3×3×1` or $C_3$ 3-$q$ (`q1 + 3×q2 + q5`, `0.44 meV` non-$\Gamma$ error).
-- **Guard**: Whenever forming a two-$k$-grid BSIE (`SOS(dense) + [FE(coarse) - SOS(coarse)]`) in strict-2D, both SOS and FE at $\Gamma$ must use the **exact same frequency grid, Coulomb matrix, and `rpa_headwing_body_start` convention** (never mix `task = rpa` and `task = sternheimer_rpa` across $\Gamma$).
+- **Rule (User Decision 2026-12-17, LibRPA `feat/rpa-option53-unify` @ `4b8a58f8`)**:
+  - `rpa_headwing_body_start` is **unphysical and removed** from LibRPA (C/C++/Fortran API, driver, core, docs, tests).
+  - Both `task = rpa` and `task = sternheimer_rpa` unify on **`option_dielect_func = 53`** ($s$-subspace head direction $\hat{u}_s$ from `compute_gamma_s_head_vector` projected orthogonal to filtered Coulomb modes $X_{\mathrm{filtered}}$ — identical head replacement direction as GW option 53, with zero channel-index slicing) while keeping **RPA's trace-log average function** ($\mathrm{Tr}(\Pi) + \ln\det(I - \Pi)$ via Schur complement, for both 3D and strict-2D).
+  - Both `task = rpa` and `task = sternheimer_rpa` must use the **same PBE-derived minimax frequency grid** (`driver/tasks/sternheimer_rpa.cpp` now checks the Sternheimer response grid against `get_imaginary_frequency_grids` and warns if they diverge).
+- **Historical Context (`3×3` hBN+H$_2$O)**:
+  - Before the option-53 unification, mixing old `task = sternheimer_rpa` (`body_start = -1`, external fixed grid `max = 33.95 Ha`) and `task = rpa` (`body_start = 0`, per-system internal grid `max ≈ 13.5–15.8 Ha`) at strict-2D $\Gamma$ introduced `~5.7 meV` mismatch (or `>40 meV` on unregularized `v1_coulomb_full_iq_1`).
+  - Even with identical $\Gamma$ conventions, `1×1×1` ($\Gamma$-only) FE BSIE vs `3×3×1` FE BSIE retains `~5.1 meV` of genuine BZ dispersion. For 1–2 meV physisorption accuracy, use full 5-$q$ `3×3×1` (or $C_3$ 3-$q$ `q1 + 3×q2 + q5`, `0.44 meV` non-$\Gamma$ error).
