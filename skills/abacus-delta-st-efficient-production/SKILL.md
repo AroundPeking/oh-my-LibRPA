@@ -33,7 +33,8 @@ Also use `research-hpc-orchestrator` for provenance and duplicate prevention. Us
 ## Choose The Lane
 
 - **Molecule or isolated atom:** read [references/molecular.md](references/molecular.md). Use FD8 with frequency MPI, channel MPI, and `global_equation`.
-- **Periodic solid:** read [references/solid.md](references/solid.md). Keep analytic head/wing on. Prefer nested frequency plus k-point MPI, with `NPROC = nfreq * kpoint_groups`, for fine grids.
+- **Periodic solid (FD8):** read [references/solid.md](references/solid.md). Keep analytic head/wing on. Prefer nested frequency plus k-point MPI, with `NPROC = nfreq * kpoint_groups`, for fine grids.
+- **Periodic solid (FE-RPA $\chi_0$ + FE-GW $W_c+G$) & cluster pitfalls:** read [references/fe-gw-and-cluster-pitfalls.md](references/fe-gw-and-cluster-pitfalls.md) before every batch. Never run two background `mpirun -n 1 ... &` processes under `#SBATCH -n 1` (Slurm serializes them at 50% idle); use direct binary + disjoint `taskset -c` halves, explicit `--mem` matching measured `MaxRSS` (e.g. `--mem=160G` on Songshanhu, `-c 256 --mem=675G` with `thr=128, lb=4` on M9 `3×3` FE-RPA), inspect `FE-PROF` on pair 1 for `ham` MKL-lock regressions (`ham` must stay ~10–12%, never exceeding `proj`), never cross-subtract `task=rpa` and `task=sternheimer_rpa` at strict-2D $\Gamma$, copy `v1_sternheimer_chi0_*` from `OUT.librpa/`, and verify clean Ewald `V_full` (`min_eig > 0`) and 2-column `frequency_grid.dat`.
 - Start resource tuning from one MPI rank per node with the node's usable OpenMP cores. Pack two or more ranks per node only after an A/B timing test shows that lower per-rank OpenMP width improves the required metric.
 
 ## Efficient Campaign Order
