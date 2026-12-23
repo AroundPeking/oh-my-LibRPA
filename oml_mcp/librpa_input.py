@@ -344,6 +344,60 @@ def audit_librpa_in(
                     "QSGW wings require an explicit velocity choice before launch.",
                     "Set qsgw_headwing_velocity to current_hr or rotate_reference with its matching inputs.",
                 ))
+        is_thermal = (
+            keys.get("tfgrids_type", "").lower() == "fd_matsubara"
+            or "fn_thermal_tau_grid" in keys
+            or "fn_thermal_gw_grid" in keys
+        )
+        if is_thermal:
+            routing = keys.get("parallel_routing", "").lower()
+            if routing and routing != "libri":
+                findings.append(Finding(
+                    "librpa.input.qsgw_thermal", "FAIL",
+                    f"Finite-T fd_matsubara QSGW requires parallel_routing = libri (got {routing!r}).",
+                    "Set parallel_routing = libri (enable use_gpu = t for LibRI GPU contractions).",
+                ))
+            has_tau = bool(keys.get("fn_thermal_tau_grid"))
+            has_gw = bool(keys.get("fn_thermal_gw_grid"))
+            if has_tau != has_gw:
+                findings.append(Finding(
+                    "librpa.input.qsgw_thermal", "FAIL",
+                    "Finite-T QSGW requires both fn_thermal_tau_grid and fn_thermal_gw_grid.",
+                    "Specify both thermal grid files matched to the same temperature beta = 1/(kB*T).",
+                ))
+            if _as_bool(keys.get("qsgw_update_hartree")) is False:
+                findings.append(Finding(
+                    "librpa.input.qsgw_thermal", "WARN",
+                    "Fixed Hartree (qsgw_update_hartree = f) on metals/semimetals can cause non-physical gap divergence.",
+                    "Enable qsgw_update_hartree = t (with G=0 monopole stripping in 2D) unless fixed-Hartree is an intentional ablation.",
+                ))
+        if _as_bool(keys.get("qsgw_output_qp")) is False:
+            findings.append(Finding(
+                "librpa.input.qsgw_output_qp", "WARN",
+                "qsgw_output_qp = f omits Iter-1 G0W0@starting_point output.",
+                "Set qsgw_output_qp = t so one QSGW run produces both G0W0 (Iter 1) and converged QSGW.",
+            ))
+
+    if (
+        _as_bool(keys.get("use_gpu_replace_scalapack")) is True
+        and keys.get("linear_algorithm", "").lower() == "ddla"
+        and keys.get("eigensolver_method", "").lower() != "scalapack"
+    ):
+        eigen = keys.get("eigensolver_method", "").lower()
+        findings.append(Finding(
+            "librpa.input.gpu_ddla_eigensolver",
+            "FAIL" if eigen == "ddla" else "WARN",
+            "use_gpu_replace_scalapack = t with linear_algorithm = ddla can SIGSEGV (ExitCode 11) in ddla::pheevd_two_stage on HIP/DCU builds without ELPA.",
+            "Set use_gpu_replace_scalapack = f (keeping use_gpu = t for LibRI GPU) or pin eigensolver_method = scalapack.",
+        ))
+
+    if keys.get("fn_band_kpath_info", "").strip().upper() == "NONE_DISABLE_BAND_PATH":
+        findings.append(Finding(
+            "librpa.input.band_path_disabled", "WARN",
+            "fn_band_kpath_info = NONE_DISABLE_BAND_PATH disables dense high-symmetry band output.",
+            "Provide an explicit dense band_kpath_info for final or database band structures.",
+        ))
+
     dielect = _dielect_finding(dimension, keys)
     if dielect is not None:
         findings.append(dielect)

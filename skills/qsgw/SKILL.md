@@ -1,130 +1,55 @@
 ---
 name: qsgw
-description: Prepare and interpret fixed-basis QSGW with oh-my-librpa. Use for full Vxc, Hartree feedback, current or rotated velocity, band paths, mixing, checkpoints and iteration diagnostics. Use crpa too for interactions along a QSGW trajectory.
+description: Prepare and interpret fixed-basis QSGW (insulator, finite-T metal/2D, or hybrid starting point) with oh-my-librpa. Use for full Vxc, Hartree feedback, optics velocity, dense band paths, checkpoints, and single-run G0W0+QSGW.
 ---
 
 # Run fixed-basis QSGW
 
-Read `oh-my-librpa` first. Choose the system's GW leaf for the producer,
-structure, basis and mesh. The QSGW driver updates eigenpairs while representing
-operators in the initial KS basis. It needs the **full** starting exchange-
-correlation matrix and a decision about Hartree feedback and optical velocity.
+Read `oh-my-librpa` first, then choose the system's GW leaf for producer,
+structure, basis, and k-mesh. QSGW updates eigenpairs in the initial KS basis
+and requires the **full** Hermitian starting $V_{xc}$ matrix.
 
-## Prepare the reference
+## Hard rules (every QSGW run)
 
-Start in a fresh case. For an ordinary 3D solid, from the OML checkout use
+1. **One run covers both $G_0W_0$ and QSGW.** Never submit a separate
+   standalone $G_0W_0$ job for the same starting point. Set
+   `qsgw_output_qp = true` (and `output_energy_qp = true`) so Iter 1 directly
+   writes `G0W0@starting_point` (`GW_band_spin_*_1.dat` / `qsgw_qp.csv`).
+2. **Always compute dense `band_kpath_info` bands.** Never set
+   `fn_band_kpath_info = NONE_DISABLE_BAND_PATH` or connect coarse SCF grid
+   k-points as a final or database band structure.
+3. **Replicated SCF eigenvectors.** Always set `use_kpara_scf_eigvec = f` and
+   budget per-rank RAM accordingly. Remove obsolete `qsgw_band` /
+   `qsgw_system_type`.
+4. **Full Hermitian $V_{xc}$.** For ABACUS `out_mat_xc`, use
+   `constants_choice = internal`, `qsgw_vxc_basis = state` (complex Ry, even
+   for `vxck1_nao.txt`). For FHI-aims use `constants_choice = aims`, state-basis
+   ELSI CSC in Ha.
+5. **DCU/HIP linear-algebra guard.** On `df_dcu` HIP/DDLA builds without ELPA,
+   keep `use_gpu = t` (for `LibRI_GPU`) and set `use_gpu_replace_scalapack = f`
+   (or pin `eigensolver_method = scalapack`) to prevent `ExitCode 11:0`
+   SIGSEGV in `ddla::pheevd_two_stage` at `q=(0,0,0)`.
+6. **Audit before launch.** Run:
+   ```bash
+   python3 scripts/verify_librpa_input.py --librpa-in "$CASE/librpa.in" --dimension 3d|2d
+   ```
+
+## Load the matching reference (on demand)
+
+| Regime / Situation | Load this reference |
+| --- | --- |
+| Standard 3D/2D insulator QSGW: full $V_{xc}$, Hartree prefixes, optics (`current_hr`/`rotate_reference`), multi-k `effective_mixer = none` diagnostics, checkpoint restart | `references/qsgw-setup-and-diagnostics.md` |
+| **Metallic / semimetallic / 2D finite-T QSGW** (`fd_matsubara`, 300 K FD occupation & $\mu$ update, mandatory Hartree feedback for 1T-$\mathrm{TiSe}_2$-type transitions, `LibRI_GPU`, square BLACS, checkpoint $\mu$ sync) | `references/qsgw-metal-finite-t.md` |
+| **Hybrid starting point** (`QSGW@HSE06`, `QSGW@PBE0`): `abacus_libxc`, `out_mat_hs2`/`out_mat_xc2` Bloch band-k interpolation, reusing PBE bare Coulomb/LRI (`rpa = 0`) | `references/qsgw-hybrid-starting-point.md` |
+| Tracked $U$ along a QSGW trajectory | `../crpa/SKILL.md#evaluate-u-alongside-gw` |
+
+## Minimal starting template
 
 ```bash
 S="$PWD/skills/oh-my-librpa"
 bash "$S/scripts/materialize_gw_template.sh" --case-dir "$CASE" --system-type solid --leaf qsgw
 ```
 
-The preset selects `task = qsgw` and `use_kpara_scf_eigvec = f`. Budget
-memory for replicated SCF eigenvectors. Customize the template before use.
-For a different base, edit these keys in the appropriate producer case.
-Replace keys in place. Never append conflicting definitions. Check the
-reader preset, spinor storage, symmetry, mesh and shrink files from the
-actual export. A G0W0 preset with option 53 cannot be carried over unchanged.
-For a full-grid control disable symmetry in the producer and in EXX, GW
-and RPA. For a reduced input verify the expansion data at each stage.
-
-- Supply full Hermitian Vxc for every spin/k in the original KS order.
-  The G0W0 diagonal table lacks off-diagonal elements. For ABACUS
-  `out_mat_xc`, use `constants_choice = internal`, `qsgw_vxc_basis = state`
-  and complex Ry values, even for `vxck1_nao.txt`. Only genuine AO matrices
-  take `nao`. For FHI-aims use `constants_choice = aims`, state-basis ELSI
-  CSC in Ha, e.g. `xc_matr_spin_1_kpt_000001.csc`.
-- For direct bands put `band_kpath_info` (or `fn_band_kpath_info`) under
-  `input_dir` with matching energies, occupations, coefficients and full
-  path Vxc from the same reference. Check `prefix_vxc_scf` and
-  `prefix_vxc_band`, e.g. `vxc` and `band_vxc` for staged ABACUS files.
-  Without path metadata the driver runs only the SCF grid. Remove the
-  obsolete task name `qsgw_band` and keyword `qsgw_system_type`.
-
-## Choose feedback before launching
-
-This **example overlay** assumes a 3D ABACUS reference, compressed auxiliary
-basis, complete unshifted Gamma-containing mesh, native CSR operators and
-dedicated Hartree files. Adapt filenames and confirm these choices first.
-
-```ini
-task = qsgw
-parallel_routing = libri
-use_kpara_scf_eigvec = f
-use_shrink_abfs = t
-qsgw_vxc_basis = state
-qsgw_update_hartree = true
-prefix_coul_hartree = v1_coulomb_hartree_
-prefix_lri_coeff_hartree = v1_Cs_hartree_shrinked_data
-replace_w_head = t
-option_dielect_func = 3
-qsgw_headwing_velocity = current_hr
-qsgw_fn_sr = srs1_nao.csr
-qsgw_fn_rr = rr.csr
-qsgw_export_hamiltonian_for_pyatb = true
-qsgw_output_qp = true
-qsgw_min_iter = 2
-qsgw_max_iter = 2
-```
-
-- **Hartree** defaults on. The target is
-  `H_DFT − Vxc_DFT + V_H[D_in − D_DFT] + Σx + Vc`.
-  The first update sees zero density difference. This is why the second
-  update matters for a feedback check. Use the bare 3D q=0 metric with
-  G=0 removed and both directed fitting endpoints with unwrapped lattice
-  translations. Match the selected auxiliary basis. Ordinary GW full/cut
-  files and folded coefficients cannot substitute. Missing inputs require
-  a matched export or an explicitly chosen fixed-Hartree calculation
-  (`qsgw_update_hartree = false`). The 3D feedback path rejects strict 2D.
-- **Optics** with head replacement accepts 3 (head and wings) or 4 (head
-  only). For 3 choose `current_hr` or `rotate_reference`. The latter rotates
-  the original same-grid velocity. Fixed `reference` works only for 4.
-  The parser rejects the historical preset 6. Check the current driver
-  even if older examples still mention it.
-- **Native operators** are required for `current_hr` or Hamiltonian export
-  (export defaults on). Check `hrs1_nao.csr` and, for two collinear channels,
-  `hrs2_nao.csr`, dimensionless S and r in Bohr. Current-HR needs complete
-  AO/state frames and the full mesh after any supported symmetry expansion.
-  Without native operators, disable export explicitly and use a compatible
-  velocity prescription only if that is the intended calculation.
-
-## Check the first two updates
-
-From the OML root run `python3 scripts/verify_librpa_input.py --librpa-in "$CASE/librpa.in" --dimension 3d`
-for this example. The generic GW case checker expects G0W0. Keep the actual
-task. Resolve warnings about missing Hartree prefixes or velocity **before
-launch**. Check the above inputs separately. A clean input audit cannot
-establish matrix coverage. Follow the entry's resource and duplicate-job
-checks. For an authorized run launch the selected LibRPA executable in the
-case directory with the verified MPI/thread layout. Check rank-zero startup
-for the path, velocity and effective mixer. Two updates exercise feedback
-and serve as a smoke test.
-
-| Observation | What to check |
-| --- | --- |
-| Mixing appears ineffective | Linear mixing requires both one SCF k point and full mesh product one. Other grids force direct updates with beta 1, even with one IBZ representative. Read the effective fraction. |
-| Gap looks stationary | Inspect `qsgw_iterations.dat` for maximum eigenvalue change in eV, pre-mixing Hamiltonian residuals in Ha and charge. The stopping test uses `qsgw_convergence_tolerance_ev` (default 1e-4) and `qsgw_min_iter`. Check the residual and full spectrum independently. |
-| Two spectra disagree | `qsgw_eigenvalues.dat` and `QSGW_band_spin_S_N.dat` describe static states. Update N in `qsgw_qp.csv` and `GW_band_spin_S_N.dat` probes entering state N−1. Require `solver_info = 0` even for finite QP energies. No extra GW solve is implied for the final state. |
-| Missing bands | Check discovery of the path and its full Vxc, then count every expected k point, spin and completed update under `output_dir`. |
-
-For example, compare the update-1 QP column with a matched G0W0 solve on
-the initial state. Compare update-2 QP rows against their entering state 1.
-Align k, spin, band indices and energy zero before taking differences.
-For production set a suitable maximum, verify the convergence flag, and
-vary mesh, basis, empty-state coverage and frequency resolution separately.
-
-## Continue from a checkpoint
-
-Keep the original data, feedback, path, basis and numerical conventions.
-Save the last complete `output_dir/qsgw_checkpoint.bin`. Use a fresh output
-directory and set `qsgw_restart_file` explicitly (absolute or relative to the
-working directory). Set `qsgw_max_iter` above the saved index. A restart at 2
-with maximum 4 can run updates 3 and 4. Check the restored boundary and
-compare with a continuous run. For tracked U keep the `.crpa` companion and
-read [cRPA coupling](../crpa/SKILL.md#evaluate-u-alongside-gw).
-
-Checked against AroundPeking/LibRPA at `369a5f21`. See the
-[driver checks](https://github.com/AroundPeking/LibRPA/blob/369a5f21c543fa0cc8898a8480ef7a748936a6a5/driver/inputfile.cpp#L398-L451),
-[operator reader](https://github.com/AroundPeking/LibRPA/blob/369a5f21c543fa0cc8898a8480ef7a748936a6a5/driver/tasks/qsgw.cpp#L311-L326)
-and [iteration guide](https://github.com/AroundPeking/LibRPA/blob/369a5f21c543fa0cc8898a8480ef7a748936a6a5/docs/user_guide/qsgw.md).
-Recheck the target revision for a replay.
+Verify `qsgw_iterations.dat` (`max_delta`, pre-mixing residual, charge) and
+frontier VBM/CBM stability on the first 2 iterations before scaling to full
+production iterations.

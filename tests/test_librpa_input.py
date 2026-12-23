@@ -183,6 +183,76 @@ class LibrpaInputAuditTest(unittest.TestCase):
         self.assertFalse(report.ok)
         self.assertIn("librpa.input.frequency_pair", [f.gate_id for f in report.findings])
 
+    def test_finite_t_qsgw_checks(self):
+        bad_routing = _write(
+            self.root,
+            "task = qsgw\ntfgrids_type = fd_matsubara\nparallel_routing = libgdla\n"
+            "fn_thermal_tau_grid = tau.dat\nfn_thermal_gw_grid = gw.dat\n",
+            "ft_bad_routing.in",
+        )
+        rep = audit_librpa_in(bad_routing, dimension="3d")
+        self.assertFalse(rep.ok)
+        self.assertIn("librpa.input.qsgw_thermal", [f.gate_id for f in rep.findings if f.status == "FAIL"])
+
+        half_grid = _write(
+            self.root,
+            "task = qsgw\ntfgrids_type = fd_matsubara\nparallel_routing = libri\n"
+            "fn_thermal_tau_grid = tau.dat\n",
+            "ft_half_grid.in",
+        )
+        rep = audit_librpa_in(half_grid, dimension="3d")
+        self.assertFalse(rep.ok)
+        self.assertIn("librpa.input.qsgw_thermal", [f.gate_id for f in rep.findings if f.status == "FAIL"])
+
+        fixed_hartree = _write(
+            self.root,
+            "task = qsgw\ntfgrids_type = fd_matsubara\nparallel_routing = libri\n"
+            "fn_thermal_tau_grid = tau.dat\nfn_thermal_gw_grid = gw.dat\n"
+            "qsgw_update_hartree = false\nqsgw_output_qp = false\n",
+            "ft_fixed_h.in",
+        )
+        rep = audit_librpa_in(fixed_hartree, dimension="3d")
+        self.assertTrue(rep.ok)
+        warn_ids = {f.gate_id for f in rep.findings if f.status == "WARN"}
+        self.assertIn("librpa.input.qsgw_thermal", warn_ids)
+        self.assertIn("librpa.input.qsgw_output_qp", warn_ids)
+
+    def test_gpu_ddla_eigensolver_guard_and_band_path_disabled(self):
+        unpinned = _write(
+            self.root,
+            "task = g0w0\noption_dielect_func = 3\nuse_gpu = t\n"
+            "use_gpu_replace_scalapack = t\nlinear_algorithm = ddla\n"
+            "fn_band_kpath_info = NONE_DISABLE_BAND_PATH\n",
+            "ddla_warn.in",
+        )
+        rep = audit_librpa_in(unpinned, dimension="3d")
+        self.assertTrue(rep.ok)
+        warn_ids = {f.gate_id for f in rep.findings if f.status == "WARN"}
+        self.assertIn("librpa.input.gpu_ddla_eigensolver", warn_ids)
+        self.assertIn("librpa.input.band_path_disabled", warn_ids)
+
+        explicit_ddla_eigen = _write(
+            self.root,
+            "task = g0w0\noption_dielect_func = 3\nuse_gpu = t\n"
+            "use_gpu_replace_scalapack = t\nlinear_algorithm = ddla\n"
+            "eigensolver_method = ddla\n",
+            "ddla_fail.in",
+        )
+        rep = audit_librpa_in(explicit_ddla_eigen, dimension="3d")
+        self.assertFalse(rep.ok)
+        self.assertIn("librpa.input.gpu_ddla_eigensolver", [f.gate_id for f in rep.findings if f.status == "FAIL"])
+
+        safe_pinned = _write(
+            self.root,
+            "task = g0w0\noption_dielect_func = 3\nuse_gpu = t\n"
+            "use_gpu_replace_scalapack = t\nlinear_algorithm = ddla\n"
+            "eigensolver_method = scalapack\n",
+            "ddla_safe.in",
+        )
+        rep = audit_librpa_in(safe_pinned, dimension="3d")
+        self.assertTrue(rep.ok)
+        self.assertEqual(rep.findings[0].status, "PASS")
+
 
 if __name__ == "__main__":
     unittest.main()

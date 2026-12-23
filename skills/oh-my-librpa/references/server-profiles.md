@@ -102,6 +102,18 @@ export UCX_TLS=tcp,self
 
 - Treat the TCP provider setting as a 60.245 runtime workaround for a proven bootstrap/provider failure, not as a LibRPA GW default.
 
+## `df_dcu` HIP / DDLA / LibGDLA & ABACUS Guardrails (4× DCU D160A1)
+
+- **Build with DTK `clang++`, not GCC 11.2**: GCC 11.2 fails on `rocprim/types.hpp` `_Float16`. Use `OMPI_CC=$ROCM_PATH/llvm/bin/clang`, `OMPI_CXX=$ROCM_PATH/llvm/bin/clang++`, and pass `--gcc-toolchain=/public/software/compiler/devtoolset-11/root/usr` in both `CMAKE_CXX_FLAGS` and `CMAKE_HIP_FLAGS` so `std::filesystem` links cleanly.
+- **CMake rebuild target**: LibRPA's executable target is `rpa_exe` (never `--target chi0_main.exe`, which silently skips rebuilding). Always install/copy to a versioned snapshot binary so running jobs never suffer `Bus error` / `Permission denied`.
+- **Disable UCX on `hpcx/2.13.1` + `dtk-25.04.3`**: `libuct_rocm.so.0` conflicts with `libgalaxyhip.so.5` (`hsa_init`). Export at runtime:
+  ```bash
+  export OMPI_MCA_pml=^ucx OMPI_MCA_osc=^ucx OMPI_MCA_btl=self,vader,tcp
+  export OMPI_MCA_coll_hcoll_enable=0 OMPI_MCA_coll_ucc_enable=0
+  ```
+- **GPU linear-algebra & HBM limits**: Keep `use_gpu = t` for `LibRI_GPU`, and set `use_gpu_replace_scalapack = f` (or pin `eigensolver_method = scalapack`) to avoid `ExitCode 11:0` SIGSEGV in `ddla::pheevd_two_stage<GPU>`. For large supercells exceeding 16 GB DCU HBM (`ddla error 5: out of memory` / `exceed device budget`), switch to `parallel_routing = libri`, `use_gpu = f`, `linear_algorithm = scalapack` across multi-node host RAM.
+- **ABACUS binaries & Slurm hygiene**: No-ELPA builds require `ks_solver scalapack_gvx` (never `genelpa`); HSE06 requires `abacus_libxc` (linked with `libxc.so.9`). Never run bare `srun -n 1` without `--cpus-per-task` and `--mem` (~450 MB cgroup OOM); exclude known faulty nodes (`--exclude=<bad_node>`) on HSA/TCP errors.
+
 ## M9 Build & Linkage Guardrails (GCC + oneAPI MKL + OpenMPI)
 
 When building or running LibRPA on `bscc-m9` with GCC 14.2 (`libgomp`) + OpenMPI 4.1.8 + Intel MKL:

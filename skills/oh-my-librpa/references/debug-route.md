@@ -24,6 +24,15 @@ Locate the failing stage first. Avoid broad blind modifications.
 - server-only failures -> verify runtime profile, launcher, `python3`, and PATH assumptions
 - empty or nearly empty Slurm logs on `df` -> suspect batch bootstrap failure (`.bashrc`, conda hooks, `setvars.sh`) before suspecting ABACUS
 - symmetry-on `coulomb_*` q-count mismatch -> for `ABACUS` with `rpa=1` and `symmetry=1`, `coulomb_mat_*` and `coulomb_cut_*` may be written on IBZ q points only; use `OUT.ABACUS/KPT.info` to map IBZ representatives to full-q indices before comparing to `symmetry=-1`
+- `ExitCode 11:0` (SIGSEGV) in `compute_Wc_freq_q` at `q=(0,0,0)` on `df_dcu` -> `use_gpu_replace_scalapack = t` with `linear_algorithm = ddla` hit `ddla::pheevd_two_stage<GPU>`; set `use_gpu_replace_scalapack = f` (keep `use_gpu = t`) or pin `eigensolver_method = scalapack`
+- `Periodic chi0 GPU intermediates exceed device budget` or `ddla error 5: out of memory` -> supercell exceeds 16 GB DCU HBM; fall back to `parallel_routing = libri`, `use_gpu = f`, `linear_algorithm = scalapack` on multi-node host RAM and resume Step 2
+- `load hsa library error` or single-node TCP disconnect -> faulty cluster node; resubmit with `--exclude=<bad_node>`
+- `Bus error` / `Permission denied` on `abacus` or `chi0_main.exe` -> binary was rebuilt/overwritten in place while jobs ran; use immutable snapshot binary paths
+- `Unrecognized exchange-correlation functional 'HSE'` -> ABACUS built without LibXC; switch to `abacus_libxc` with `ks_solver scalapack_gvx`
+- `Fermi-Dirac and mean-field chemical potentials differ` on QSGW restart -> binary lacks `fermi_dirac_reference.chemical_potential_ha` restore sync (or `--target chi0_main.exe` skipped rebuild; rebuild with `--target rpa_exe`)
+- ABACUS hangs >1.5 h after SCF on `k888` -> switch to `out_librpa_3d_coulomb_method direct_reciprocal` + `out_librpa_3d_direct_ecut 110` + `exx_ewald_dimension 3` + `exx_dm_threshold 1e10` to skip unused `cal_exx_elec()`
+- ~450 MB cgroup OOM on `df_dcu` -> bare `srun -n 1` without `--cpus-per-task`/`--mem`; pass explicit resources or use `mpirun`
+- Full batch-production & self-debug triage table: `references/batch-production-and-self-debug.md`
 
 ## Output format
 

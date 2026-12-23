@@ -5,17 +5,14 @@ description: ENTRY skill for OML and all ABACUS/FHI-aims + LibRPA work — load 
 
 # Oh-My-LibRPA Stable Workflow
 
-**Entry skill for OML.** Load it before acting on anything touching ABACUS,
-FHI-aims, LibRPA, GW, G0W0, QSGW, RPA, EXX, BSE or Delta-Sternheimer, and on any
-request to develop, fix or follow OML (按 oml 跑). Every other skill in this
-repository is a leaf of this entry. This is the stable compatibility lane; real
-calculations run remotely, local work is inspection, inputs, checks, plotting.
-`oh-my-librpa-mcp-test` is opt-in on explicit request only.
+**Entry skill for OML.** Load before acting on ABACUS, FHI-aims, LibRPA, GW,
+G0W0, QSGW, RPA, EXX, BSE, Delta-Sternheimer, or OML dev (按 oml 跑). Every
+other skill is a leaf of this entry. This is the stable compatibility lane;
+real calculations run remotely, local work is inspection, inputs, checks,
+plotting. `oh-my-librpa-mcp-test` is opt-in.
 
-**Keep this file under 7,800 characters.** The harness prunes any tool result
-over 8,192 characters to a 4,096-char head plus a 1,024-char tail once compaction
-fires, so a longer file reloads with its protocol cut out. Long form in
-`references/`.
+**Keep this file under 7,800 chars** (DSH compaction prunes >8,192 chars). Long
+form in `references/`.
 
 ## 0. Every turn, right after loading
 
@@ -138,4 +135,5 @@ Tree index: `producer-abacus.md` · `producer-fhi-aims.md` · `librpa-shared.md`
 `gw-stage-success-and-plotting.md` —
 long form: `run-protocol.md` (gates, velocity, spin/SOC) · `gw-route.md` · `rpa-route.md` ·
 `bse-route.md` + `bse-plotting.md` · `delta-st-route.md` · `debug-route.md` ·
-`pp-nao-abfs-library.md` · `server-profiles.md` · cards under `rules/cards/`.
+`batch-production-and-self-debug.md` · `pp-nao-abfs-library.md` ·
+`server-profiles.md` · cards under `rules/cards/`.
