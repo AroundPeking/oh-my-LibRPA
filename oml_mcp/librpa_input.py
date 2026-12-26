@@ -128,8 +128,30 @@ def _as_int(value: str | None) -> int | None:
         return None
 
 
-def _crpa_dielect_finding(keys: dict[str, str], standalone: bool) -> Finding | None:
+def _crpa_screening_finding(keys: dict[str, str], standalone: bool) -> Finding | None:
     # master_ghj, src/core/crpa_task.cpp, prepare_crpa_task_model.
+    if "use_shrink_abfs" in keys or "use_shrink_chi" in keys:
+        shrink = _as_bool(keys.get("use_shrink_abfs", "f"))
+        chi = _as_bool(keys.get("use_shrink_chi", "t"))
+        if shrink is None or shrink != chi:
+            return Finding(
+                "librpa.input.crpa", "FAIL",
+                "cRPA screening requires matching use_shrink_abfs and use_shrink_chi.",
+                "Match both switches to the producer and check the transforms when enabled.",
+            )
+    bands = _as_int(keys.get("n_bands_chi0", "-1"))
+    if (
+        keys.get("tfgrids_type", "minimax").lower() != "minimax"
+        or bands is None or bands >= 0
+        or _as_int(keys.get("n_bands_exclude_chi0", "0")) != 0
+        or keys.get("chi0_method", "").lower() == "conventional"
+        or (not standalone and _as_bool(keys.get("read_sigc_mat_rf")))
+    ):
+        return Finding(
+            "librpa.input.crpa", "FAIL",
+            "cRPA screening needs a live space-time response on native minimax with all loaded bands.",
+            "Check the grid, band selection and response method before coupling U to GW.",
+        )
     # Only standalone screening requires full Coulomb in both channels.
     if standalone and (
         _as_bool(keys.get("use_fullcoul_eps", "t")) is not True
@@ -180,7 +202,7 @@ def _dielect_finding(dimension: str, keys: dict[str, str]) -> Finding | None:
                 "The OML strict-2D optical route is incompatible with cRPA screening.",
                 "Review the screening model and supported driver routes before launch.",
             )
-        finding = _crpa_dielect_finding(keys, standalone)
+        finding = _crpa_screening_finding(keys, standalone)
         if finding or standalone:
             return finding
         # Coupled U must also satisfy the GW route's Coulomb checks.
@@ -322,9 +344,19 @@ def audit_librpa_in(
             "Set use_kpara_scf_eigvec = f and check per-rank memory.",
         ))
     if task == "qsgw":
-        if _as_bool(keys.get("qsgw_update_hartree", "t")) and not (
-            keys.get("prefix_coul_hartree") and keys.get("prefix_lri_coeff_hartree")
+        feedback = _as_bool(keys.get("qsgw_update_hartree", "t"))
+        metric = keys.get("prefix_coul_hartree")
+        coeff = keys.get("prefix_lri_coeff_hartree")
+        if feedback and (
+            (metric and metric in (keys.get("prefix_coul_full"), keys.get("prefix_coul_cut")))
+            or (coeff and coeff in (keys.get("prefix_lri_coeff"), keys.get("prefix_lri_coeff_shrink")))
         ):
+            findings.append(Finding(
+                "librpa.input.hartree", "FAIL",
+                "QSGW Hartree feedback reuses an ordinary GW prefix.",
+                "Supply the dedicated bare metric and unwrapped Hartree coefficients in the active auxiliary basis.",
+            ))
+        elif feedback and not (metric and coeff):
             findings.append(Finding(
                 "librpa.input.hartree", "WARN",
                 "QSGW Hartree feedback defaults on and requires both dedicated prefixes before launch.",
@@ -365,7 +397,7 @@ def audit_librpa_in(
                     "Finite-T QSGW requires both fn_thermal_tau_grid and fn_thermal_gw_grid.",
                     "Specify both thermal grid files matched to the same temperature beta = 1/(kB*T).",
                 ))
-            if _as_bool(keys.get("qsgw_update_hartree")) is False:
+            if feedback is False:
                 findings.append(Finding(
                     "librpa.input.qsgw_thermal", "WARN",
                     "Fixed Hartree (qsgw_update_hartree = f) on metals/semimetals can cause non-physical gap divergence.",

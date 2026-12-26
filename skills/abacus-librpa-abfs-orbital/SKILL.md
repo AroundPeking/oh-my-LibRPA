@@ -1,6 +1,6 @@
 ---
 name: abacus-librpa-abfs-orbital
-description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry first). Use only for auxiliary-basis files (ABFS_ORBITAL) — where to get .abfs files, how to write ABFS_ORBITAL entries in STRU, how to build, source, validate or document auxiliary bases, or when the user teaches a new ABFS_ORBITAL recipe to save for reuse.
+description: Load oh-my-librpa first. Select, generate and check ABACUS auxiliary functions for LibRPA, including crystal-adaptive OTF 2c-LRI, prebuilt .abfs files, ABFS_ORBITAL and database provenance.
 ---
 
 # ABACUS + LibRPA ABFS_ORBITAL
@@ -10,7 +10,52 @@ description: Tool, not a route. Sub-route of `oh-my-librpa` (load that entry fir
 > k-mesh and spin/symmetry contract that this file assumes. If you arrived
 > here without loading it, go back and load it before acting.
 
-Use this skill when the task is specifically about auxiliary-basis files and `ABFS_ORBITAL`, not the full GW route.
+Use the task leaf alongside this tool. Choose either generation at export
+or the prebuilt file recipe below.
+
+## Crystal-adaptive 2c-LRI
+
+For a requested periodic OTF calculation, query the database as below and
+keep the matched PP and physical `.orb` files. Check the actual ABACUS build
+supports [OTF](https://github.com/AroundPeking/abacus-develop/blob/219f27821d113425ccbfc9d3b5b14f576e29decb/source/source_lcao/module_ri/exx_lri.hpp#L448-L473).
+The following example uses a fresh QSGW case in the OML checkout.
+
+```bash
+S="$PWD/skills/oh-my-librpa"
+bash "$S/scripts/materialize_gw_template.sh" --case-dir "$CASE" \
+  --system-type solid --leaf qsgw --otf-eps-cut 1e-5
+```
+
+Replace the sample structure, mesh, path and state count. Keep one physical
+`NUMERICAL_ORBITAL` per species. Omit `ABFS_ORBITAL` even when using shrink.
+ABACUS adds external functions to the generated set. The RI export uses
+`exx_abfs_mode otf_2c_lri`, `exx_otf_out_abfs 1` and an explicit positive
+`exx_otf_eps_cut` in Ha/pair. Check convergence for the observable.
+
+| OTF export | ABACUS `shrink_abfs_pca_thr` | LibRPA `use_shrink_abfs`, `use_shrink_chi` |
+| --- | --- | --- |
+| Periodic template | nonnegative | `t`, `t` |
+| Add `--use-shrink-abfs false` | `-1` | `f`, `f` |
+
+Both spaces use the OTF generator. A shrink export can have equal dimensions.
+Check both coefficient sets, split basis files and `sinvS` when enabled.
+For GW and RPA keep the ordinary checks. For QSGW and cRPA the shell
+checker in auto mode checks shared settings and replicated eigenvectors.
+Complete the task leaf and audit the RI producer with the consumer.
+
+```bash
+python3 scripts/verify_librpa_input.py --librpa-in "$CASE/librpa.in" \
+  --otf-input "$CASE/INPUT_scf" --dimension 3d --json
+```
+
+For a separate mesh NSCF export pass its actual INPUT. Use reader-v1 on
+the producer and both LibRPA readers. Check the generated
+`*_otf_2clri.abfs`, shell counts and measured `naux` before running LibRPA.
+Keep the cell, PP/NAO hashes, generation settings and files with that run.
+For [database intake](https://github.com/AroundPeking/LibRPA-database/blob/80a00bc6db836ea0431097455cce65ca5e5ab1eb/scripts/library.py#L1389-L1408),
+use `auxiliary_basis.mode = otf_2c_lri_generated` and the executed threshold.
+Bind `evidence` to the archived production INPUT. The static JSON reports
+the requested settings only. A changed crystal needs a fresh assessment.
 
 ## Reuse-first entrypoint
 
@@ -25,8 +70,8 @@ The canonical element assets live in
   set, so a new material can start from the set an old one used;
 - `get_material(record_id)` returns the exact `set_id` per species.
 
-PP, physical NAO and raw ABFS are transferable element assets, not new
-per-material products. Search the database before assuming an asset is
+PP, physical NAO and prebuilt ABFS are transferable element assets.
+Search the database before assuming an asset is
 missing: an asset absent from the catalog index is not proof that it does not
 exist, so first re-query by element and by a related material. The local
 `2d_gw_pp_basis_library` and `2d_gw/pp_basis_library` trees were retired on

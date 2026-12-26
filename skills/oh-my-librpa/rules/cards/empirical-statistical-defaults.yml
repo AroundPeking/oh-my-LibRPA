@@ -15,7 +15,7 @@
       nfreq_16_count: 176
 
 - id: shrink-abfs-default-lane-102
-  scene: GW calculations with shrink_abfs path
+  scene: GW calculations with prebuilt ABFs on the shrink_abfs path
   symptom: Frequent setup confusion around coupled thresholds
   root_cause: shrink should be the default lane, but companion thresholds are easy to misuse
   fix:

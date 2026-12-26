@@ -103,7 +103,9 @@ Use shrink by default for the generic periodic GW lane.
 
 Do not force shrink onto the tested short molecular GW smoke route; that route uses `use_shrink_abfs = f` with `exx_pca_threshold 1e-6`.
 
-Generic shrink lane:
+The following settings apply to prebuilt ABFs. For
+[OTF generation](../../abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri)
+omit `ABFS_ORBITAL` and select shrink separately.
 
 - `use_shrink_abfs = t`
 - `rpa 1`
@@ -117,7 +119,7 @@ Interpretation:
 - `shrink_abfs_pca_thr` controls the size of the compressed auxiliary basis; default to `1e-4`.
 - `shrink_lu_inv_thr` is used to control inversion-error handling for the output `sinvS`; default to `1e-3`.
 - `exx_pca_threshold = 10` means the large-basis path expects external input when shrink is enabled.
-- When shrink is enabled, `ABFS_ORBITAL` in `STRU` must be specified by the user.
+- For prebuilt ABFs the user specifies `ABFS_ORBITAL` in `STRU`.
 - If the user asks how to obtain or generate those files, load `skills/abacus-librpa-abfs-orbital/`.
 - If the user provides `.abfs` files, use those filenames directly in `ABFS_ORBITAL` entries.
 - Server examples include names such as `Ga_str_4s4p3d2f2g_1e-4.abfs` and `As_str_4s4p3d2f2g_1e-4.abfs`.

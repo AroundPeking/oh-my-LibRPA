@@ -20,7 +20,7 @@
     librpa: ">=0.x"
 
 - id: shrink-abfs-coupling-002
-  scene: default GW workflow with shrink enabled
+  scene: default GW workflow with prebuilt ABFs and shrink enabled
   symptom: unstable/failed run due to missing or inconsistent shrink-related thresholds
   root_cause: shrink_abfs should be enabled by default, but companion parameters are missing or misunderstood
   fix:
@@ -30,19 +30,19 @@
     - Set `shrink_abfs_pca_thr 1e-4`
     - Set `shrink_lu_inv_thr 1e-3`
     - Set `exx_cs_inv_thr 1e-5`
-    - Require the user to specify `ABFS_ORBITAL` in `STRU`
+    - Require `ABFS_ORBITAL` in `STRU` for prebuilt ABFs only
     - If the user provides `.abfs` files, use those filenames directly in `ABFS_ORBITAL`
   verify:
     - Check all coupled parameters exist and are parsed correctly
     - Confirm shrink is enabled explicitly in `librpa.in`
-    - Confirm `ABFS_ORBITAL` exists in `STRU`
+    - Confirm `ABFS_ORBITAL` exists for the prebuilt route only
     - Confirm referenced `.abfs` filenames exist in the working directory or specified path
     - Perform short smoke test first
   applies_to:
     mode: gw
 
 - id: shrink-parameter-meaning-003
-  scene: user asks how shrink defaults should be interpreted
+  scene: user asks how prebuilt ABF shrink defaults should be interpreted
   symptom: parameters are present but their roles are unclear
   root_cause: shrink-related defaults encode different controls for compressed basis size, inversion stability, and external-input routing
   fix:

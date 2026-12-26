@@ -58,6 +58,25 @@ class LibrpaInputAuditTest(unittest.TestCase):
         self.assertTrue(check("task = g0w0\ncrpa_enabled = t\nuse_fullcoul_wc = f\n").ok)
         self.assertFalse(check("task = g0w0\ncrpa_enabled = t\n" + full).ok)
 
+    def test_crpa_checks_the_live_response_only_for_screening(self):
+        def check(text):
+            return audit_librpa_in(_write(self.root, text), dimension="3d")
+
+        for case in ("task = crpa\nuse_fullcoul_wc = t\n", "task = qsgw\ncrpa_enabled = t\n"):
+            for switch in ("t", "f"):
+                self.assertTrue(check(case + f"use_shrink_abfs = {switch}\nuse_shrink_chi = {switch}\n").ok)
+            for incompatible in (
+                "use_shrink_abfs = f\nuse_shrink_chi = t", "use_shrink_abfs = t\nuse_shrink_chi = f",
+                "tfgrids_type = fd_matsubara", "n_bands_chi0 = 0",
+                "n_bands_exclude_chi0 = 1", "chi0_method = conventional",
+            ):
+                with self.subTest(case=case, incompatible=incompatible):
+                    findings = check(case + incompatible + "\n").findings
+                    self.assertIn("librpa.input.crpa", [f.gate_id for f in findings if f.status == "FAIL"])
+        self.assertFalse(check("task = g0w0\ncrpa_enabled = t\nread_sigc_mat_rf = t\n").ok)
+        self.assertTrue(check("task = crpa\ncrpa_analysis_only = t\nn_bands_chi0 = 8\n").ok)
+        self.assertTrue(check("task = qsgw\nn_bands_chi0 = 8\n").ok)
+
     def test_strict_2d_gw_switches_do_not_supply_crpa_wings(self):
         text = ("task = crpa\nreplace_w_head = t\noption_dielect_func = 3\n"
                 "use_fullcoul_wc = t\nuse_2d_dielectric = t\n")
@@ -73,6 +92,18 @@ class LibrpaInputAuditTest(unittest.TestCase):
                 with self.subTest(case=case, head=head, option=option, two_d=two_d):
                     text = case + f"replace_w_head = {head}\noption_dielect_func = {option}\nuse_2d_dielectric = {two_d}\n"
                     self.assertEqual(audit_librpa_in(_write(self.root, text), dimension="3d").ok, valid)
+
+    def test_qsgw_hartree_cannot_alias_screening_prefixes(self):
+        for dedicated, ordinary in (
+            ("prefix_coul_hartree", "prefix_coul_full"), ("prefix_coul_hartree", "prefix_coul_cut"),
+            ("prefix_lri_coeff_hartree", "prefix_lri_coeff"),
+            ("prefix_lri_coeff_hartree", "prefix_lri_coeff_shrink"),
+        ):
+            text = f"task = qsgw\n{dedicated} = shared_\n{ordinary} = shared_\n"
+            with self.subTest(ordinary=ordinary):
+                self.assertFalse(audit_librpa_in(_write(self.root, text), dimension="3d").ok)
+                fixed = text + "qsgw_update_hartree = f\n"
+                self.assertTrue(audit_librpa_in(_write(self.root, fixed), dimension="3d").ok)
 
     def test_qsgw_starting_point_and_velocity(self):
         base = "task = qsgw\nreplace_w_head = t\noption_dielect_func = "

@@ -105,6 +105,8 @@ chosen velocity inputs. A deliberate no-correction control uses
 selection. Neither a head-only option nor a strict-2D GW preset supplies
 the required 3D wings.
 
+For [OTF](../abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri)
+add `--otf-input "$CASE/INPUT_scf"` to the audit.
 Run `python3 scripts/verify_librpa_input.py --librpa-in "$CASE/librpa.in" --dimension 3d`
 for this example. The generic GW/RPA case validators cannot certify this
 model. If using an external model, check its analysis flag and selectors
@@ -116,7 +118,8 @@ case directory with the selected LibRPA executable and verified MPI layout.
 
 Use a working G0W0 or [QSGW](../qsgw/SKILL.md) case. Keep the GW Coulomb
 settings. Supply full Coulomb for cRPA, a replicated KS frame, the same
-response controls and a live P0 (`read_sigc_mat_rf = f`). G0W0 optical
+response controls and a live P0 (`read_sigc_mat_rf = f`). Coupled U
+requires minimax. Avoid `fd_matsubara` QSGW here. G0W0 optical
 expansion alone leaves the KS frame incomplete on IBZ-only inputs. Add
 
 ```ini

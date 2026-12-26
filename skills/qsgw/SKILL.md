@@ -50,6 +50,14 @@ S="$PWD/skills/oh-my-librpa"
 bash "$S/scripts/materialize_gw_template.sh" --case-dir "$CASE" --system-type solid --leaf qsgw
 ```
 
+For [OTF 2c-LRI](../abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri)
+apply the generation option to the RI producer and check its inputs with
+`--otf-input`. Hartree feedback needs a separate capability check. Confirm
+the build can export the dedicated bare metric and unwrapped coefficients
+in the same auxiliary space. Compare functions and ordering as well as
+dimensions. The audit rejects shared GW and Hartree prefixes. Distinct
+names still require checking the exported data.
+
 Verify `qsgw_iterations.dat` (`max_delta`, pre-mixing residual, charge) and
 frontier VBM/CBM stability on the first 2 iterations before scaling to full
 production iterations.

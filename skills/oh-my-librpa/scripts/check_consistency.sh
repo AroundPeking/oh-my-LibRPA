@@ -4,12 +4,13 @@ set -euo pipefail
 usage() {
   cat <<'EOF'
 Usage:
-  check_consistency.sh <case_dir> [--mode <auto|gw|rpa>] [--system-type <auto|molecule|solid|2D>]
+  check_consistency.sh <case_dir> [--mode <auto|gw|rpa|qsgw|crpa>] [--system-type <auto|molecule|solid|2D>]
 
 Behavior:
   - Validates only the files required by the selected route
   - Infers `mode` from `librpa.in: task` when `--mode auto`
   - Infers `system_type` from KPT files when `--system-type auto`
+  - For QSGW and cRPA also run the task audit in scripts/verify_librpa_input.py
 EOF
 }
 
@@ -349,6 +350,7 @@ if [[ "$resolved_mode" == "auto" ]]; then
   case "$task_value" in
     g0w0|g0w0_band) resolved_mode="gw" ;;
     rpa) resolved_mode="rpa" ;;
+    qsgw|crpa) resolved_mode="$task_value" ;;
     *) resolved_mode="unknown" ;;
   esac
 fi
@@ -366,6 +368,15 @@ if [[ "$resolved_system_type" == "auto" ]]; then
 fi
 
 echo "INFO: mode=$resolved_mode system_type=$resolved_system_type"
+
+replicated=false
+if [[ "$task_value" == qsgw || "$task_value" == crpa ]] ||
+   grep -qiE '^[[:space:]]*crpa_enabled[[:space:]]*=[[:space:]]*(t(rue)?|1|yes|on|\.true\.)([[:space:]]|$)' "$librpa"; then
+  replicated=true
+  if ! grep -qiE '^[[:space:]]*use_kpara_scf_eigvec[[:space:]]*=[[:space:]]*(f(alse)?|0|no|off|\.false\.)([[:space:]]|$)' "$librpa"; then
+    note_fail "QSGW and cRPA require replicated states (use_kpara_scf_eigvec = f)"
+  fi
+fi
 
 if [[ "$resolved_mode" == "gw" ]]; then
   for input_file in "$scf" "$nscf" "$input_main"; do
@@ -450,7 +461,7 @@ if [[ "$resolved_mode" == "gw" ]]; then
     note_fail "GW route requires prefix_coul_full = v1_coulomb_full_iq_, prefix_coul_cut = v1_coulomb_cut_iq_, and prefix_lri_coeff = v1_Cs_data_"
   fi
 
-  if ! grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librpa" \
+  if ! grep -qiE '^[[:space:]]*use_shrink_abfs[[:space:]]*=[[:space:]]*t(rue)?([[:space:]]|$)' "$librpa" \
      || { has_key_value "$librpa" "prefix_lri_coeff_shrink" "v1_Cs_shrinked_data_" \
           && has_key_value "$librpa" "prefix_shrink_sinvS" "v1_shrink_sinvS_" \
           && has_key_value "$librpa" "fn_basis_wfc" "basis_wfc_out" \
@@ -474,7 +485,9 @@ if [[ "$resolved_mode" == "gw" ]]; then
     note_warn "eigensolver_method is not elpa; LibRPA master_ghj defaults to scalapack (use_elpa_sqrt_coulomb was removed)"
   fi
 
-  if has_key_value "$librpa" "use_kpara_scf_eigvec" "t"; then
+  if [[ "$replicated" == true ]]; then
+    note_warn "Coupled cRPA also needs the task audit in scripts/verify_librpa_input.py"
+  elif has_key_value "$librpa" "use_kpara_scf_eigvec" "t"; then
     note_pass "librpa.in enables use_kpara_scf_eigvec = t"
   else
     note_fail "GW route requires use_kpara_scf_eigvec = t for the ABACUS reader-v1 eigenvector path"
@@ -497,6 +510,10 @@ case "$resolved_mode" in
     ;;
   rpa)
     [[ "$task_value" == "rpa" ]] || note_fail "RPA route expects 'task = rpa' in librpa.in"
+    ;;
+  qsgw|crpa)
+    [[ "$task_value" == "$resolved_mode" ]] || note_fail "Expected task = $resolved_mode"
+    note_warn "Shared checks only. Run scripts/verify_librpa_input.py and the $resolved_mode task checks."
     ;;
   *)
     note_warn "Could not infer workflow mode from librpa.in; pass --mode explicitly if needed"
@@ -557,8 +574,38 @@ else
   note_warn "nfreq=$nfreq (OML default is 16; keep another value only when the user asked for it)"
 fi
 
-if grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librpa"; then
+otf=false
+if grep -qiE '^[[:space:]]*exx_abfs_mode[[:space:]]+otf_2c_lri([[:space:]]|$)' "$scf"; then
+  otf=true
+  if ! LC_ALL=C awk '
+    function finite(x) {
+      return x ~ /^[-+]?([0-9]+([.][0-9]*)?|[.][0-9]+)([Ee][-+]?[0-9]+)?$/ &&
+             x+0 >= -1.7976931348623157e308 && x+0 <= 1.7976931348623157e308
+    }
+    { sub(/#.*/, ""); key=tolower($1) }
+    key=="exx_abfs_mode" { modes++ }
+    key=="exx_otf_eps_cut" { cuts++; positive=(NF==2 && finite($2) && $2+0 > 0) }
+    key=="shrink_abfs_pca_thr" { thresholds++; valid=(NF==2 && finite($2)) }
+    END { exit !(modes==1 && cuts==1 && positive && (!thresholds || (thresholds==1 && valid))) }
+  ' "$scf"; then
+    note_fail "check OTF definitions, positive exx_otf_eps_cut (Ha/pair) and finite shrink_abfs_pca_thr"
+  fi
+  stru_name="$(get_value "$scf" stru_file | awk '{print $1}')"
+  if [[ -n "$stru_name" ]]; then
+    if [[ "$stru_name" == /* ]]; then stru="$stru_name"; else stru="$case_dir/$stru_name"; fi
+  fi
+  if [[ ! -f "$stru" ]] || ! has_active_key "$stru" NUMERICAL_ORBITAL; then
+    note_fail "OTF requires STRU with physical NUMERICAL_ORBITAL entries"
+  elif has_active_key "$stru" ABFS_ORBITAL; then
+    note_fail "otf_2c_lri would add external ABFS_ORBITAL files to generated functions"
+  else
+    note_pass "OTF generates auxiliary functions without external ABFS_ORBITAL"
+  fi
+fi
+
+if grep -qiE '^[[:space:]]*use_shrink_abfs[[:space:]]*=[[:space:]]*t(rue)?([[:space:]]|$)' "$librpa"; then
   for key in rpa exx_pca_threshold shrink_abfs_pca_thr shrink_lu_inv_thr exx_cs_inv_thr; do
+    if [[ "$otf" == true && "$key" == exx_pca_threshold ]]; then continue; fi
     if grep -qiE "^${key}[[:space:]]+" "$scf"; then
       note_pass "shrink companion key present in INPUT_scf: $key"
     else
@@ -569,11 +616,15 @@ if grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librp
   val_exx="$(trim "$(get_value "$scf" "exx_pca_threshold" || true)")"
   val_lu="$(trim "$(get_value "$scf" "shrink_lu_inv_thr" || true)")"
   val_cs="$(trim "$(get_value "$scf" "exx_cs_inv_thr" || true)")"
-  [[ "$val_exx" == "10" ]] || note_warn "exx_pca_threshold=$val_exx (common default: 10)"
+  [[ "$otf" == true || "$val_exx" == "10" ]] || note_warn "exx_pca_threshold=$val_exx (common default: 10)"
   [[ "$val_lu" == "1e-3" ]] || note_warn "shrink_lu_inv_thr=$val_lu (common default: 1e-3)"
   [[ "$val_cs" == "1e-5" ]] || note_warn "exx_cs_inv_thr=$val_cs (common default: 1e-5)"
 
-  if [[ -f "$stru" ]]; then
+  if [[ "$otf" == true ]]; then
+    if ! LC_ALL=C awk 'tolower($1)=="shrink_abfs_pca_thr" && $2+0 >= 0 { ok=1 } END { exit !ok }' "$scf"; then
+      note_fail "use_shrink_abfs=t requires shrink_abfs_pca_thr >= 0"
+    fi
+  elif [[ -f "$stru" ]]; then
     if grep -qiE '^[[:space:]]*ABFS_ORBITAL([[:space:]]|$)' "$stru"; then
       note_pass "STRU contains ABFS_ORBITAL for shrink route"
       validate_abfs_assets "$stru" "$case_dir"
@@ -593,8 +644,15 @@ if grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librp
   else
     note_fail "use_shrink_abfs=t but the bundle does not show shrink markers/artifacts from ABACUS"
   fi
-elif grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*f([[:space:]]|$)' "$librpa"; then
-  if has_active_key "$scf" "shrink_abfs_pca_thr"; then
+elif grep -qiE '^[[:space:]]*use_shrink_abfs[[:space:]]*=[[:space:]]*f(alse)?([[:space:]]|$)' "$librpa"; then
+  if [[ "$otf" == true ]]; then
+    if ! LC_ALL=C awk 'tolower($1)=="shrink_abfs_pca_thr" && $2+0 >= 0 { exit 1 }' "$scf"; then
+      note_fail "use_shrink_abfs=f requires a negative or omitted shrink_abfs_pca_thr"
+    fi
+    if ! grep -qiE '^[[:space:]]*use_shrink_chi[[:space:]]*=[[:space:]]*f(alse)?([[:space:]]|$)' "$librpa"; then
+      note_fail "unshrunk OTF requires use_shrink_chi = f"
+    fi
+  elif has_active_key "$scf" "shrink_abfs_pca_thr"; then
     note_fail "use_shrink_abfs=f but INPUT_scf still contains shrink_abfs_pca_thr"
   else
     note_pass "no-shrink lane keeps shrink_abfs_pca_thr out of INPUT_scf"
@@ -618,6 +676,8 @@ elif grep -qiE '^use_shrink_abfs[[:space:]]*=[[:space:]]*f([[:space:]]|$)' "$lib
   if [[ -f "$stru" ]] && grep -qiE '^[[:space:]]*ABFS_ORBITAL([[:space:]]|$)' "$stru"; then
     note_warn "STRU contains ABFS_ORBITAL while use_shrink_abfs=f; confirm this is intentional and not a mixed shrink/no-shrink lane"
   fi
+elif [[ "$otf" == true ]]; then
+  note_fail "set use_shrink_abfs explicitly for OTF"
 fi
 
 if grep -qiE '^use_pair_embedding_corr[[:space:]]*=[[:space:]]*t([[:space:]]|$)' "$librpa"; then
@@ -820,4 +880,8 @@ if [[ "$fail_count" -gt 0 ]]; then
   exit 1
 fi
 
-echo "DONE: static checks passed"
+if [[ "$replicated" == true ]]; then
+  echo "DONE: shared checks passed, task audit still required"
+else
+  echo "DONE: static checks passed"
+fi

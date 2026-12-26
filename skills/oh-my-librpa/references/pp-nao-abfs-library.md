@@ -4,7 +4,11 @@ Read this reference when a case needs pseudopotentials, NAO basis files, or auxi
 
 ## Asset location
 
-Use the bundled library under:
+Start with [database lookup](../../abacus-librpa-abfs-orbital/SKILL.md#reuse-first-entrypoint).
+Match the recorded species sets by hash. For OTF exports keep the physical
+orbitals, skip the prebuilt ABFs and follow the
+[generation procedure](../../abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri).
+For prebuilt cases the bundled files are under
 
 - `assets/abacus_abfs_nao_pp_gw/`
 
@@ -41,7 +45,7 @@ Treat these three file types as linked assets rather than independent pick-and-m
 
 Interpret the library as an element-indexed asset store with optional system-level shortcuts from the README.
 
-When shrink is enabled and the library contains the needed `.abfs`, use those filenames directly for `ABFS_ORBITAL` entries.
+For prebuilt ABFs use the library filenames directly in `ABFS_ORBITAL`.
 
 If a required element is not covered by the library, ask the user for the missing files instead of inventing a fallback.
 

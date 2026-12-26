@@ -36,14 +36,17 @@ set, `get_material(record_id)` for the exact `set_id` per species. Reuse the
 hash-matched element bundle and recorded parameters when they exist; generate a
 new set only when the database has no match, and say which query established the
 gap. Then show the disclosure block of Non-negotiable 5. When the library offers
-several usable sets, list them and ask.
+several usable sets, list them and ask. For an explicitly requested
+[OTF export](../../abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri)
+reuse the matched PP and NAO. Record the generation settings first and
+measure the auxiliary dimensions after the RI export.
 
 ### Gate 3 — Build the case from OML assets
 
 Start from a materialized route, never from memory or from an old run directory:
 
 ```bash
-bash "$S/scripts/materialize_gw_template.sh" --case-dir <new_empty_dir> --system-type <molecule|solid|2D> [--needs-nscf auto|true|false] [--needs-pyatb auto|true|false] [--use-shrink-abfs auto|true|false]
+bash "$S/scripts/materialize_gw_template.sh" --case-dir <new_empty_dir> --system-type <molecule|solid|2D> [--needs-nscf auto|true|false] [--needs-pyatb auto|true|false] [--use-shrink-abfs auto|true|false] [--otf-eps-cut <Ha/pair>]
 ```
 
 The case directory must be new or empty. Put the case's STRU, KPT files and
