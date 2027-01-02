@@ -85,6 +85,11 @@ Both presets are starting points. Complete the task-specific choices and
 file checks in the guide before launching. The generic `validate_case` task
 selector accepts GW and RPA only.
 
+For periodic ABACUS exports, add `--otf-eps-cut 1e-5` to select
+[crystal-adaptive 2c-LRI auxiliary functions](skills/abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri).
+Keep the physical NAOs. Use `verify_librpa_input.py --otf-input` with the
+RI-producing INPUT to check the auxiliary space for GW, QSGW or cRPA.
+
 Each route leaf has a minimal preset, `skills/oh-my-librpa/presets/<leaf>.yml`:
 only the `librpa.in` and ABACUS INPUT keys that differ from the template, each
 with its reason and the LibRPA parameter block it belongs to.

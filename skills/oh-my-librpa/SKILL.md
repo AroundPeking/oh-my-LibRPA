@@ -1,15 +1,13 @@
 ---
 name: oh-my-librpa
-description: ENTRY skill for OML and all ABACUS/FHI-aims + LibRPA work — load FIRST, every turn, when the user says oml/OML/oh-my-librpa; asks to run, prepare, submit, check, debug or plot a GW/G0W0/QSGW, RPA/cRPA, EXX or BSE calculation (能带, 对称性, shrink, 基组, 赝势, 辅助基, master_ghj, 超胞, 金属); to develop, fix or follow OML (按 oml 跑); or continues it (继续, 跑X吧, 能带看看). Reload after any compaction. gw-*, rpa-*, bse are its route leaves; abacus-*, librpa-*, gw-toolchain, fhi-aims-build are tools. Never alone.
+description: Load FIRST each turn for OML/oh-my-librpa development or ABACUS/FHI-aims + LibRPA work. Prepare, run, submit, check, debug or plot GW/G0W0/QSGW, RPA/cRPA, EXX or BSE (能带, 对称性, shrink, OTF, 基组, 赝势, 辅助基, master_ghj, 超胞, 金属, 按 oml 跑, 继续, 跑X吧, 能带看看). Reload after compaction. Add the matching leaf and tools.
 ---
 
 # Oh-My-LibRPA Stable Workflow
 
-**Entry skill for OML.** Load before acting on ABACUS, FHI-aims, LibRPA, GW,
-G0W0, QSGW, RPA, EXX, BSE, Delta-Sternheimer, or OML dev (按 oml 跑). Every
-other skill is a leaf of this entry. This is the stable compatibility lane;
-real calculations run remotely, local work is inspection, inputs, checks,
-plotting. `oh-my-librpa-mcp-test` is opt-in.
+**OML entry for the stable compatibility lane.** Load before all leaves,
+including Delta-Sternheimer. Compute remotely. Inspect, prepare inputs,
+check and plot locally. `oh-my-librpa-mcp-test` is opt-in.
 
 **Keep this file under 7,800 chars** (DSH compaction prunes >8,192 chars). Long
 form in `references/`.
@@ -48,9 +46,9 @@ only after all six gates.
 4. A `band_*` file belongs to the cell that produced it — never share a band path
    across cells whose lattice or vacuum differs. Measured penalty and repair:
    `references/gw-route.md`, "Band-path energy frame".
-5. State the basis before any compute: valence electrons, NAO and auxiliary
-   shells with functions per atom, `nbasis`/`naux`, and which archived runs used
-   it. Never pick a pseudopotential family for the user — list the sets and ask.
+5. State valence, NAO and auxiliary shells per atom, `nbasis`/`naux` and prior
+   runs. For OTF give the cutoff first, then measured ABFs before LibRPA.
+   List PP families and ask the user to choose.
 6. No submission before the static checks pass; record executable paths, hashes,
    source revisions, scheduler resources and the duplicate-job check.
 7. Exciton spectra, binding energies, envelope densities: the `bse` leaf; route A
@@ -74,9 +72,9 @@ specification. Each one has a measured failure behind it:
    then record both commits and both executable SHA-256s. No registered profile
    for current `master_ghj` is expected, not blocking; an unknown build is.
 2. **Basis from the database.** `search_materials`, `list_basis_sets(element=)`,
-   `get_material(record_id)` for the exact `set_id` per species. Reuse the
-   hash-matched bundle; generate only when no match exists, and say which query
-   established that. Then show item 5.
+   `get_material(record_id)` for each `set_id`. Reuse matched hashes or report
+   the missing match. For requested OTF keep PP/NAO and follow
+   `abacus-librpa-abfs-orbital`. Show item 5.
 3. **Inputs.** `bash "$S/scripts/materialize_gw_template.sh" --case-dir <new empty
    dir> --system-type <molecule|solid|2D>`. Never from memory, never an old run.
 4. **Static checks — zero FAIL before any `sbatch`.**
@@ -102,10 +100,9 @@ request without approval of that action.
 
 ## 6. Which leaf to add
 
-One leaf per request, chosen by this tree (material lookup: `oml-index`). Producer code is
-not a level: ABACUS and FHI-aims differ only in the DFT stage
-(`references/producer-*.md`); after the output files `references/librpa-shared.md` is the
-same. `--leaf <leaf>` applies `presets/<leaf>.yml`.
+Choose one leaf (`oml-index` for lookup). Follow `references/producer-*.md`
+for DFT, then `references/librpa-shared.md` for either producer.
+`--leaf <leaf>` applies `presets/<leaf>.yml`.
 
 | Request | Leaf |
 |---|---|

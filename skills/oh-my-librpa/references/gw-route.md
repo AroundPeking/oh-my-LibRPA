@@ -201,7 +201,8 @@ Use shrink by default for the generic periodic GW lane.
 
 Do not force shrink onto the tested short molecular smoke route.
 
-Generic shrink lane:
+For [OTF generation](../../abacus-librpa-abfs-orbital/SKILL.md#crystal-adaptive-2c-lri)
+omit external ABFs. The following defaults describe the prebuilt route.
 
 - `use_shrink_abfs = t`
 - `rpa 1`
@@ -212,7 +213,7 @@ Generic shrink lane:
 
 Additional rule:
 
-- when shrink is enabled, require `ABFS_ORBITAL` in `STRU`
+- for the prebuilt basis, require `ABFS_ORBITAL` in `STRU`
 - if the user provides `.abfs` files, use those names directly
 - keep ABACUS-side shrink and LibRPA-side shrink strictly synchronized as a host-independent workflow invariant
 - if the case bundle was generated from a shrink SCF or already contains shrink artifacts such as legacy `Cs_shrinked_data_*` / `shrink_sinvS_*` or v1 `v1_Cs_shrinked_data_*` / `v1_shrink_sinvS_*`, require `librpa.in: use_shrink_abfs = t`

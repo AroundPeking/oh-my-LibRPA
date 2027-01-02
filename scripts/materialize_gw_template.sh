@@ -10,6 +10,7 @@ Usage:
     [--needs-nscf <auto|true|false>] \
     [--needs-pyatb <auto|true|false>] \
     [--use-shrink-abfs <auto|true|false>] \
+    [--otf-eps-cut <positive Ha/pair>] \
     [--enable-nscf-band-continuation <auto|true|false>] \
     [--leaf <route leaf>]
 
@@ -18,6 +19,7 @@ Behavior:
   - Hard-selects the dedicated molecular short-route template when the route is:
       molecule + no NSCF + no pyatb + no shrink
   - Falls back to the generic periodic GW baseline otherwise
+  - With --otf-eps-cut, generate 2c-LRI ABFs in the periodic RI export instead of reading external ABFs
   - Keeps `output_gw_sigc_mat_rf` disabled by default
   - Enables `output_gw_sigc_mat_rf` only when explicit NSCF band continuation is requested
   - With --leaf, applies the preset of that route leaf (presets/<leaf>.yml): only the
@@ -215,6 +217,7 @@ overlay_route_files() {
   done < <(find "$route_dir" -type f | sort)
 }
 
+otf_eps_cut=""
 case_dir=""
 system_type=""
 needs_nscf="auto"
@@ -230,6 +233,9 @@ while [[ $# -gt 0 ]]; do
     --needs-nscf) needs_nscf="$2"; shift 2 ;;
     --needs-pyatb) needs_pyatb="$2"; shift 2 ;;
     --use-shrink-abfs) use_shrink_abfs="$2"; shift 2 ;;
+    --otf-eps-cut)
+      [[ $# -ge 2 && -n "$2" ]] || fail "missing --otf-eps-cut value"
+      otf_eps_cut="$2"; shift 2 ;;
     --enable-nscf-band-continuation) enable_nscf_band_continuation="$2"; shift 2 ;;
     --leaf) leaf="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
@@ -256,6 +262,13 @@ needs_nscf="$(normalize_bool "$needs_nscf")"
 needs_pyatb="$(normalize_bool "$needs_pyatb")"
 use_shrink_abfs="$(normalize_bool "$use_shrink_abfs")"
 enable_nscf_band_continuation="$(normalize_bool "$enable_nscf_band_continuation")"
+
+if [[ -n "$otf_eps_cut" ]]; then
+  [[ "$system_type" != molecule ]] || fail "--otf-eps-cut requires a periodic template"
+  [[ "$otf_eps_cut" =~ ^[+]?([0-9]+([.][0-9]*)?|[.][0-9]+)([Ee][-+]?[0-9]+)?$ ]] &&
+    LC_ALL=C awk -v e="$otf_eps_cut" 'BEGIN { exit !(e+0 > 0 && e+0 <= 1.7976931348623157e308) }' ||
+    fail "--otf-eps-cut must be finite and positive (Ha/pair)"
+fi
 
 if [[ "$system_type" == "molecule" ]]; then
   [[ "$needs_nscf" == auto ]] && needs_nscf=false
@@ -322,6 +335,26 @@ if [[ -n "$leaf" ]]; then
   apply_leaf_preset "$leaf" "$case_dir"
 fi
 
+if [[ -n "$otf_eps_cut" ]]; then
+  # Only touch the new periodic template. The path NSCF does not export RI.
+  scf="$case_dir/INPUT_scf"
+  awk '/^ABFS_ORBITAL[[:space:]]*$/ { skip=1; next }
+       skip && /^[A-Z_]+[[:space:]]*$/ { skip=0 }
+       !skip' "$case_dir/STRU" > "$case_dir/STRU.otf"
+  mv "$case_dir/STRU.otf" "$case_dir/STRU"
+  set_abacus_value "$scf" exx_abfs_mode otf_2c_lri
+  set_abacus_value "$scf" exx_otf_eps_cut "$otf_eps_cut"
+  set_abacus_value "$scf" exx_otf_out_abfs 1
+  set_librpa_bool "$case_dir/librpa.in" use_shrink_abfs "$use_shrink_abfs"
+  set_librpa_bool "$case_dir/librpa.in" use_shrink_chi "$use_shrink_abfs"
+  if [[ "$use_shrink_abfs" == false ]]; then
+    set_abacus_value "$scf" shrink_abfs_pca_thr -1
+    awk '$1 != "shrink_lu_inv_thr"' "$scf" > "$scf.otf"
+    mv "$scf.otf" "$scf"
+  fi
+  route_note="$route_note OTF 2c-LRI at $otf_eps_cut Ha/pair."
+fi
+
 metadata_file="$case_dir/.oh-my-librpa-route.env"
 workflow_helper_bundle='get_diel.py;perform.sh;preprocess_abacus_for_librpa_band.py;run_abacus.sh;output_librpa.py;plot_gw_band_paper.py'
 {
@@ -331,6 +364,9 @@ workflow_helper_bundle='get_diel.py;perform.sh;preprocess_abacus_for_librpa_band
   printf 'OH_MY_LIBRPA_NEEDS_NSCF=%q\n' "$needs_nscf"
   printf 'OH_MY_LIBRPA_NEEDS_PYATB=%q\n' "$needs_pyatb"
   printf 'OH_MY_LIBRPA_USE_SHRINK_ABFS=%q\n' "$use_shrink_abfs"
+  if [[ -n "$otf_eps_cut" ]]; then
+    printf 'OH_MY_LIBRPA_OTF_EPS_CUT=%q\n' "$otf_eps_cut"
+  fi
   printf 'OH_MY_LIBRPA_ENABLE_NSCF_BAND_CONTINUATION=%q\n' "$enable_nscf_band_continuation"
   printf 'OH_MY_LIBRPA_REFERENCE_TEMPLATE=%q\n' "$reference_template"
   printf 'OH_MY_LIBRPA_WORKFLOW_HELPER_BUNDLE=%q\n' "$workflow_helper_bundle"

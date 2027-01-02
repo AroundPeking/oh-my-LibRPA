@@ -902,6 +902,53 @@ def _producer_uses_shrink(abacus: InputDocument) -> bool | None:
         return None
 
 
+def otf_basis_gate(abacus: InputDocument, librpa: InputDocument) -> GateResult:
+    """Check the RI-producing INPUT against the consumer, before ABFs exist."""
+    from .stru import sections
+
+    gate = "abacus.otf_2c_lri"
+    stru = abacus.path.parent / (abacus.value("stru_file") or "STRU")
+    evidence = (str(abacus.path), str(stru), str(librpa.path))
+    try:
+        if abacus.duplicates or librpa.duplicates:
+            raise ParseError("remove duplicate INPUT and librpa.in definitions before checking OTF")
+        if abacus.value("exx_abfs_mode") != "otf_2c_lri" or _bool_value(abacus, "rpa") is not True:
+            raise ParseError("select the RI export INPUT with rpa 1 and exx_abfs_mode otf_2c_lri")
+        if (_int_value(abacus, "out_librpa_reader_version") != 1
+                or _int_value(librpa, "version_lri_reader") != 1
+                or _int_value(librpa, "version_coul_reader") != 1):
+            raise ParseError("OML requires reader-v1 for the ABACUS export and both LibRPA readers")
+        # The ABACUS and database implicit cutoffs can differ. Always record the actual value.
+        cutoff = parse_float(abacus.value("exx_otf_eps_cut"), name="exx_otf_eps_cut")
+        if cutoff <= 0:
+            raise ParseError("exx_otf_eps_cut must be positive (Ha/pair)")
+        # STRU also permits // comments on section headers.
+        lines = stru.read_text(encoding="utf-8").splitlines()
+        blocks = sections("\n".join(line.split("//", 1)[0] for line in lines))
+        if "ABFS_ORBITAL" in blocks:
+            raise ParseError("ABFS_ORBITAL adds external functions to the OTF basis")
+        if not blocks.get("NUMERICAL_ORBITAL") or len(blocks["NUMERICAL_ORBITAL"]) != len(
+            blocks.get("ATOMIC_SPECIES", [])
+        ):
+            raise ParseError("supply one physical NUMERICAL_ORBITAL per ATOMIC_SPECIES")
+        shrink = _producer_uses_shrink(abacus)
+        if shrink is None or shrink != _bool_value(librpa, "use_shrink_abfs"):
+            raise ParseError("match use_shrink_abfs to shrink_abfs_pca_thr >= 0")
+        if not shrink and _bool_value(librpa, "use_shrink_chi") is not False:
+            raise ParseError("set use_shrink_chi = f for an unshrunk OTF export")
+        save = parse_bool(abacus.value("exx_otf_out_abfs", "0"))
+    except (OSError, ValueError) as exc:
+        return _fail(gate, str(exc), evidence, "check the OTF export INPUT, its STRU and LibRPA shrink switches")
+    return GateResult(
+        gate, "PASS", f"OTF 2c-LRI at {cutoff:g} Ha/pair, shrink={shrink}", evidence,
+        measurements={
+            "auxiliary_basis": {"mode": "otf_2c_lri_generated", "threshold": cutoff},
+            "use_shrink_abfs": shrink,
+            "exx_otf_out_abfs": save,
+        },
+    )
+
+
 def _shrink_alignment_gate(abacus: InputDocument, librpa: InputDocument) -> tuple[GateResult, bool]:
     producer = _producer_uses_shrink(abacus)
     consumer = _bool_value(librpa, "use_shrink_abfs")
@@ -1647,6 +1694,8 @@ def validate_case(
     ]
     shrink_gate, shrink = _shrink_alignment_gate(abacus, librpa)
     gates.append(shrink_gate)
+    if abacus.value("exx_abfs_mode") == "otf_2c_lri":
+        gates.append(otf_basis_gate(abacus, librpa))
     if shrink:
         gates.append(
             _value_gate(

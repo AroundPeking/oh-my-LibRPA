@@ -5,7 +5,8 @@
   fix:
     - Regenerate librpa inputs from the same ABACUS workflow outputs
     - On ABACUS `master_ghj`, set `out_librpa_reader_version 1` for GW producer runs
-    - With current LibRPA `master_ghj`, set reader-v1 prefixes and selectors: `prefix_coul_full = v1_coulomb_full_iq_`, `prefix_coul_cut = v1_coulomb_cut_iq_`, `prefix_eigvecs_scf = KS_eigenvector`, `prefix_lri_coeff = v1_Cs_data_`, `prefix_lri_coeff_shrink = v1_Cs_shrinked_data_`, `prefix_shrink_sinvS = v1_shrink_sinvS_`, `fn_basis_wfc = basis_wfc_out`, `fn_basis_aux = basis_aux_out`, `fn_basis_aux_shrink = basis_aux_shrink_out` when `use_shrink_abfs = t`, `fn_eigocc_scf = band_out`, `fn_vxc_scf = vxc_out`, `version_coul_reader = 1`, and `version_lri_reader = 1`
+    - >-
+      With current LibRPA `master_ghj`, set reader-v1 prefixes and selectors: `prefix_coul_full = v1_coulomb_full_iq_`, `prefix_coul_cut = v1_coulomb_cut_iq_`, `prefix_eigvecs_scf = KS_eigenvector`, `prefix_lri_coeff = v1_Cs_data_`, `prefix_lri_coeff_shrink = v1_Cs_shrinked_data_`, `prefix_shrink_sinvS = v1_shrink_sinvS_`, `fn_basis_wfc = basis_wfc_out`, `fn_basis_aux = basis_aux_out`, `fn_basis_aux_shrink = basis_aux_shrink_out` when `use_shrink_abfs = t`, `fn_eigocc_scf = band_out`, `fn_vxc_scf = vxc_out`, `version_coul_reader = 1`, and `version_lri_reader = 1`
     - Run in a fresh directory
     - Remove stale output artifacts before rerun
     - Prefer a user-curated server-side reference bundle when available
@@ -19,7 +20,7 @@
     librpa: ">=0.x"
 
 - id: shrink-abfs-coupling-002
-  scene: default GW workflow with shrink enabled
+  scene: default GW workflow with prebuilt ABFs and shrink enabled
   symptom: unstable/failed run due to missing or inconsistent shrink-related thresholds
   root_cause: shrink_abfs should be enabled by default, but companion parameters are missing or misunderstood
   fix:
@@ -29,19 +30,19 @@
     - Set `shrink_abfs_pca_thr 1e-4`
     - Set `shrink_lu_inv_thr 1e-3`
     - Set `exx_cs_inv_thr 1e-5`
-    - Require the user to specify `ABFS_ORBITAL` in `STRU`
+    - Require `ABFS_ORBITAL` in `STRU` for prebuilt ABFs only
     - If the user provides `.abfs` files, use those filenames directly in `ABFS_ORBITAL`
   verify:
     - Check all coupled parameters exist and are parsed correctly
     - Confirm shrink is enabled explicitly in `librpa.in`
-    - Confirm `ABFS_ORBITAL` exists in `STRU`
+    - Confirm `ABFS_ORBITAL` exists for the prebuilt route only
     - Confirm referenced `.abfs` filenames exist in the working directory or specified path
     - Perform short smoke test first
   applies_to:
     mode: gw
 
 - id: shrink-parameter-meaning-003
-  scene: user asks how shrink defaults should be interpreted
+  scene: user asks how prebuilt ABF shrink defaults should be interpreted
   symptom: parameters are present but their roles are unclear
   root_cause: shrink-related defaults encode different controls for compressed basis size, inversion stability, and external-input routing
   fix:
