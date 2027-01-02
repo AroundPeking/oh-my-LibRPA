@@ -377,6 +377,29 @@ tolerance. The result remains `FAIL` with
 nondegenerate mismatch, or changed group mean remains
 `REGRESSION_TOLERANCE_EXCEEDED`.
 
+## PAW One-Center Exchange Correction (ABACUS + LibRPA)
+
+Norm-conserving pseudopotentials (ONCV / SG15 / PD04 / FR-ONCV) omit core-valence exact exchange ($\Sigma_x^{\text{cv}} - \Delta V_{xc}^{\text{cv}}$) and smooth valence nodes inside $r < r_c$, which can shift $G_0W_0$ / QSGW gaps by $0.2\text{--}1.0\text{ eV}$ in $3d$/$4d$ or shallow-semicore solids (e.g. CuCl, ZnO, GaN).
+
+Use `scripts/paw_exx_abacus.py` as a lightweight post-SCF, pre-LibRPA step without modifying LibRPA:
+
+- **ABACUS prerequisite**: keep `out_mat_hs2 1` in `INPUT_scf` so `OUT.<suffix>/hrs1_nao.csr` (plus `hrs2_nao.csr` for `nspin=2`) and `sr_nao.csr` are written alongside `vxc_out.dat`.
+- **Spin / SOC support**: handles `nspin = 1`, `nspin = 2`, and `nspin = 4` (`lspinorb = 1`, summing $|\uparrow|^2 + |\downarrow|^2$ over $2N \times 2N$ complex spinor Löwdin weights and $(2j+1)/[2(2l+1)]$ scalar-relativistic averaging for FR-ONCV UPFs).
+- **LibRPA handoff**: writes $V_{xc}^{\text{eff}} = V_{xc}^{\text{PBE}} - \Delta \Sigma_x^{\text{PAW}}$ into `vxc_out_paw.dat` (or in-place with automatic `vxc_out_pbe.dat` backup), entering LibRPA's QPE solver directly through $(\Sigma_x - V_{xc})$.
+
+```bash
+# Generate vxc_out_paw.dat for an ABACUS SCF directory
+python3 scripts/paw_exx_abacus.py --scf-dir <scf_dir> --out <librpa_dir>/vxc_out.dat
+
+# In-place replacement (backs up original to vxc_out_pbe.dat)
+python3 scripts/paw_exx_abacus.py --scf-dir <scf_dir> --in-place
+
+# Inspect atomic one-center PAW exchange table for UPF files only
+python3 scripts/paw_exx_abacus.py --upf Cu_ONCV_PBE-1.0.upf Cl_ONCV_PBE-1.0.upf
+```
+
+Verified benchmark (zincblende CuCl, SG15 `Cu 19e` + `Cl 7e`): atomic $\Delta\Sigma_x^{\text{PAW}}$ gives `Cu 3d = -0.7473 eV`, `Cu 4s = +0.1368 eV`, `Cl 3s = +0.2586 eV`, `Cl 3p = +0.1063 eV`, lifting the Dual-$k$ $\Delta$-ST $G_0W_0$ $\Gamma$ gap from `2.272 eV` to `2.700 eV` (matching all-electron LAPW+HLOs `2.750 eV`).
+
 ## Reporting requirement
 
 For every recommendation or action, report:
